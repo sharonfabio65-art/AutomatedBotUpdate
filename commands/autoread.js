@@ -1,193 +1,149 @@
 /**
- * 𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 ✅ - A WhatsApp Bot
- * Autoread Command - Automatically read all messages
+ *  𝐍𝐎𝐃𝐄 𝐌𝐃 ✅ - Autoread (per-account)
  */
 
 const fs = require('fs');
 const path = require('path');
 const isOwnerOrSudo = require('../lib/isOwner');
+const { getPrefixFor } = require('../lib/prefix');
 
-// Path to store the configuration
-const configPath = path.join(__dirname, '..', 'data', 'autoread.json');
-
-// Initialize configuration file if it doesn't exist
-function initConfig() {
-    if (!fs.existsSync(configPath)) {
-        fs.writeFileSync(configPath, JSON.stringify({ enabled: false }, null, 2));
-    }
-    return JSON.parse(fs.readFileSync(configPath));
+// ---------- helpers ----------
+function getPhone(sock) {
+    try {
+        if (!sock?.user?.id) return null;
+        return String(sock.user.id).split(':')[0].split('@')[0] || null;
+    } catch { return null; }
 }
 
-// Toggle autoread feature
+function configPath(phone) {
+    if (!phone) return path.join(__dirname, '../data/autoread.json');
+    const dir = path.join(__dirname, '../data/accounts', phone);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    return path.join(dir, 'autoread.json');
+}
+
+function loadConfig(phone) {
+    try {
+        const p = configPath(phone);
+        if (!fs.existsSync(p)) return { enabled: false };
+        return JSON.parse(fs.readFileSync(p, 'utf8') || '{}');
+    } catch { return { enabled: false }; }
+}
+
+function saveConfig(phone, cfg) {
+    try { fs.writeFileSync(configPath(phone), JSON.stringify(cfg, null, 2)); }
+    catch (e) { console.error('[autoread] save:', e?.message); }
+}
+
+const chInfo = {
+    contextInfo: {
+        forwardingScore: 1,
+        isForwarded: true,
+        forwardedNewsletterMessageInfo: {
+            newsletterJid: '120363406579591818@newsletter',
+            newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃',
+            serverMessageId: -1
+        }
+    }
+};
+
+// ---------- command ----------
 async function autoreadCommand(sock, chatId, message) {
     try {
+        const phone = getPhone(sock);
         const senderId = message.key.participant || message.key.remoteJid;
         const isOwner = await isOwnerOrSudo(senderId, sock, chatId);
-        
+
         if (!message.key.fromMe && !isOwner) {
-            await sock.sendMessage(chatId, {
-                text: '❌ This command is only available for the owner!',
-                contextInfo: {
-                    forwardingScore: 1,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363406579591818@newsletter',
-                        newsletterName: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅',
-                        serverMessageId: -1
-                    }
-                }
-            });
+            await sock.sendMessage(chatId,
+                { text: '❌ Only the bot owner can use this command!', ...chInfo });
             return;
         }
 
-        // Get command arguments
-        const args = message.message?.conversation?.trim().split(' ').slice(1) || 
-                    message.message?.extendedTextMessage?.text?.trim().split(' ').slice(1) || 
-                    [];
-        
-        // Initialize or read config
-        const config = initConfig();
-        
-        // Toggle based on argument or toggle current state if no argument
+        const args = (message.message?.conversation || message.message?.extendedTextMessage?.text || '')
+            .trim().split(' ').slice(1);
+        const p = getPrefixFor(sock);
+        const config = loadConfig(phone);
+
         if (args.length > 0) {
             const action = args[0].toLowerCase();
-            if (action === 'on' || action === 'enable') {
-                config.enabled = true;
-            } else if (action === 'off' || action === 'disable') {
-                config.enabled = false;
-            } else {
-                await sock.sendMessage(chatId, {
-                    text: '❌ Invalid option! Use: .autoread on/off',
-                    contextInfo: {
-                        forwardingScore: 1,
-                        isForwarded: true,
-                        forwardedNewsletterMessageInfo: {
-                            newsletterJid: '120363406579591818@newsletter',
-                            newsletterName: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅',
-                            serverMessageId: -1
-                        }
-                    }
-                });
+            if (action === 'on' || action === 'enable') config.enabled = true;
+            else if (action === 'off' || action === 'disable') config.enabled = false;
+            else {
+                await sock.sendMessage(chatId,
+                    { text: `❌ Invalid option! Use: *${p}autoread on/off*`, ...chInfo });
                 return;
             }
         } else {
-            // Toggle current state
             config.enabled = !config.enabled;
         }
-        
-        // Save updated configuration
-        fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
-        
-        // Send confirmation message
+
+        saveConfig(phone, config);
+
         await sock.sendMessage(chatId, {
-            text: `✅ Auto-read has been ${config.enabled ? 'enabled' : 'disabled'}!`,
-            contextInfo: {
-                forwardingScore: 1,
-                isForwarded: true,
-                forwardedNewsletterMessageInfo: {
-                    newsletterJid: '120363406579591818@newsletter',
-                    newsletterName: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅',
-                    serverMessageId: -1
-                }
-            }
+            text: `✅ Auto-read *${config.enabled ? 'enabled' : 'disabled'}* for this account.`,
+            ...chInfo
         });
-        
     } catch (error) {
-        console.error('Error in autoread command:', error);
-        await sock.sendMessage(chatId, {
-            text: '❌ Error processing command!',
-            contextInfo: {
-                forwardingScore: 1,
-                isForwarded: true,
-                forwardedNewsletterMessageInfo: {
-                    newsletterJid: '120363406579591818@newsletter',
-                    newsletterName: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅',
-                    serverMessageId: -1
-                }
-            }
-        });
+        console.error('[autoread] command:', error?.message);
+        await sock.sendMessage(chatId,
+            { text: '❌ Error processing command!', ...chInfo });
     }
 }
 
-// Function to check if autoread is enabled
-function isAutoreadEnabled() {
-    try {
-        const config = initConfig();
-        return config.enabled;
-    } catch (error) {
-        console.error('Error checking autoread status:', error);
-        return false;
-    }
+// ---------- runtime helpers ----------
+function isAutoreadEnabled(sock) {
+    const phone = getPhone(sock);
+    if (!phone) return false;
+    try { return !!loadConfig(phone).enabled; }
+    catch { return false; }
 }
 
-// Function to check if bot is mentioned in a message
 function isBotMentionedInMessage(message, botNumber) {
     if (!message.message) return false;
-    
-    // Check for mentions in contextInfo (works for all message types)
     const messageTypes = [
         'extendedTextMessage', 'imageMessage', 'videoMessage', 'stickerMessage',
         'documentMessage', 'audioMessage', 'contactMessage', 'locationMessage'
     ];
-    
-    // Check for explicit mentions in mentionedJid array
     for (const type of messageTypes) {
         if (message.message[type]?.contextInfo?.mentionedJid) {
             const mentionedJid = message.message[type].contextInfo.mentionedJid;
-            if (mentionedJid.some(jid => jid === botNumber)) {
-                return true;
-            }
+            if (mentionedJid.some(jid => jid === botNumber)) return true;
         }
     }
-    
-    // Check for text mentions in various message types
-    const textContent = 
-        message.message.conversation || 
+    const textContent =
+        message.message.conversation ||
         message.message.extendedTextMessage?.text ||
         message.message.imageMessage?.caption ||
         message.message.videoMessage?.caption || '';
-    
     if (textContent) {
-        // Check for @mention format
         const botUsername = botNumber.split('@')[0];
-        if (textContent.includes(`@${botUsername}`)) {
-            return true;
-        }
-        
-        // Check for bot name mentions (optional, can be customized)
-        const botNames = [global.botname?.toLowerCase(), 'bot', 'CypherNodet', '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 ✅'];
+        if (textContent.includes(`@${botUsername}`)) return true;
+        const botNames = [global.botname?.toLowerCase(), 'bot', '𝐍𝐎𝐃𝐄 𝐌𝐃odet', ' 𝐍𝐎𝐃𝐄 𝐌𝐃 ✅'];
         const words = textContent.toLowerCase().split(/\s+/);
-        if (botNames.some(name => words.includes(name))) {
-            return true;
-        }
+        if (botNames.some(name => words.includes(name))) return true;
     }
-    
     return false;
 }
 
-// Function to handle autoread functionality
 async function handleAutoread(sock, message) {
-    if (isAutoreadEnabled()) {
-        // Get bot's ID
+    if (!isAutoreadEnabled(sock)) return false;
+
+    try {
         const botNumber = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-        
-        // Check if bot is mentioned
-        const isBotMentioned = isBotMentionedInMessage(message, botNumber);
-        
-        // If bot is mentioned, read the message internally but don't mark as read in UI
-        if (isBotMentioned) {
-            
-            // We don't call sock.readMessages() here, so the message stays unread in the UI
-            return false; // Indicates message was not marked as read
-        } else {
-            // For regular messages, mark as read normally
-            const key = { remoteJid: message.key.remoteJid, id: message.key.id, participant: message.key.participant };
-            await sock.readMessages([key]);
-            //console.log('✅ Marked message as read from ' + (message.key.participant || message.key.remoteJid).split('@')[0]);
-            return true; // Indicates message was marked as read
-        }
+        if (isBotMentionedInMessage(message, botNumber)) return false;
+
+        const key = {
+            remoteJid: message.key.remoteJid,
+            id: message.key.id,
+            participant: message.key.participant
+        };
+        await sock.readMessages([key]);
+        return true;
+    } catch (e) {
+        console.error('[autoread] handle:', e?.message);
+        return false;
     }
-    return false; // Autoread is disabled
 }
 
 module.exports = {
@@ -201,7 +157,7 @@ module.exports.command = {
     category: 'owner',
     ownerOnly: true,
     showTypingAfter: true,
-    description: 'Toggle auto-marking messages as read',
+    description: 'Toggle auto-marking messages as read (per-account)',
     execute: async (ctx) => {
         await autoreadCommand(ctx.sock, ctx.chatId, ctx.message);
     }

@@ -1,8 +1,8 @@
 const settings = {
-  packname: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 ✅',
+  packname: ' 𝐍𝐎𝐃𝐄 𝐌𝐃 ✅',
   author: '‎',
-  botName: "𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐕3",
-  botOwner: 'Cypher Node MD Admin ', // Your name
+  botName: " 𝐍𝐎𝐃𝐄 𝐌𝐃 𝐕3",
+  botOwner: '𝐍𝐎𝐃𝐄 𝐌𝐃 ', // Your name
   ownerNumber: '254739006966', //Set your number here without + symbol, just add country code & number without any space
   giphyApiKey: 'qnl7ssQChTdPjsKta2Ax2LMaGXz303tq',
   commandMode: "public",
@@ -10,7 +10,7 @@ const settings = {
   storeWriteInterval: 10000,
   description: "This is a bot for managing group commands and automating tasks.",
   version: "3.0.6",
-  updateZipUrl: "https://github.com/mruniquehacker/CypherNode-MD/archive/refs/heads/main.zip",
+  updateZipUrl: "https://github.com/mruniquehacker/𝐍𝐎𝐃𝐄 𝐌𝐃ode-MD/archive/refs/heads/main.zip",
 };
 
 module.exports = settings;

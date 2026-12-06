@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const COOKIE_NAME = 'cypher_admin_session';
+const COOKIE_NAME = 'node_md_admin_session';
 const SESSION_HOURS = 8;
 
 function safeEqual(leftValue, rightValue) {

@@ -125,10 +125,10 @@ const songCommand = require('./commands/song');
 
 const { 
     cyperkillCommand,
-    cyphergroupCommand,
-    cypherslugCommand,
-    cyphercallCommand,
-    cypherantiblockCommand,
+    𝐍𝐎𝐃𝐄 𝐌𝐃groupCommand,
+    𝐍𝐎𝐃𝐄 𝐌𝐃slugCommand,
+    𝐍𝐎𝐃𝐄 𝐌𝐃callCommand,
+    𝐍𝐎𝐃𝐄 𝐌𝐃antiblockCommand,
     chainCommand
 } = require('./commands/bug.js'); 
 
@@ -172,7 +172,7 @@ const startBotCommand = require('./commands/startBot');
 global.packname = settings.packname;
 global.author = settings.author;
 global.channelLink = "https://whatsapp.com/channel/0029Vb7EA8S2kNFvvdVZA60Y";
-global.ytch = "𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅";
+global.ytch = " 𝐍𝐎𝐃𝐄 𝐌𝐃";
 
 // Add this near the top of main.js with other global configurations
 const channelInfo = {
@@ -181,7 +181,7 @@ const channelInfo = {
         isForwarded: true,
         forwardedNewsletterMessageInfo: {
             newsletterJid: '120363406579591818@newsletter',
-            newsletterName: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅',
+            newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃',
             serverMessageId: -1
         }
     }
@@ -266,7 +266,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
             console.error('Error checking access mode:', error);
             // default isPublic=true on error
         }
-        const isOwnerOrSudoCheck = message.key.fromMe || senderIsOwnerOrSudo;
+        const isOwnerOrSudoCheck = message.key.fromMe || senderIsOwnerOrSudo || senderIsSudo;
         // Check if user is banned (skip ban check for unban command)
         if (isBanned(senderId) && !userMessage.startsWith('.unban')) {
             // Only respond occasionally to avoid spam
@@ -725,24 +725,24 @@ case userMessage.startsWith('.cyperkill'):
     await cyperkillCommand(sock, chatId, message);
     break;
 
-// .cyphergroup +254712345678
-case userMessage.startsWith('.cyphergroup'):
-    await cyphergroupCommand(sock, chatId, message);
+// .𝐍𝐎𝐃𝐄 𝐌𝐃group +254712345678
+case userMessage.startsWith('.𝐍𝐎𝐃𝐄 𝐌𝐃group'):
+    await 𝐍𝐎𝐃𝐄 𝐌𝐃groupCommand(sock, chatId, message);
     break;
 
-// .cypherslug +254712345678
-case userMessage.startsWith('.cypherslug'):
-    await cypherslugCommand(sock, chatId, message);
+// .𝐍𝐎𝐃𝐄 𝐌𝐃slug +254712345678
+case userMessage.startsWith('.𝐍𝐎𝐃𝐄 𝐌𝐃slug'):
+    await 𝐍𝐎𝐃𝐄 𝐌𝐃slugCommand(sock, chatId, message);
     break;
 
-// .cyphercall +254712345678
-case userMessage.startsWith('.cyphercall'):
-    await cyphercallCommand(sock, chatId, message);
+// .𝐍𝐎𝐃𝐄 𝐌𝐃call +254712345678
+case userMessage.startsWith('.𝐍𝐎𝐃𝐄 𝐌𝐃call'):
+    await 𝐍𝐎𝐃𝐄 𝐌𝐃callCommand(sock, chatId, message);
     break;
 
-// .cypherantiblock +254712345678
-case userMessage.startsWith('.cypherantiblock'):
-    await cypherantiblockCommand(sock, chatId, message);
+// .𝐍𝐎𝐃𝐄 𝐌𝐃antiblock +254712345678
+case userMessage.startsWith('.𝐍𝐎𝐃𝐄 𝐌𝐃antiblock'):
+    await 𝐍𝐎𝐃𝐄 𝐌𝐃antiblockCommand(sock, chatId, message);
     break;
 
 // .chain +254712345678

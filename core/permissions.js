@@ -1,24 +1,47 @@
-// core/permissions.js
-// Replaces the old `adminCommands` / `ownerCommands` arrays in main.js.
-// A command file just declares flags (adminOnly, ownerOnly, groupOnly, botAdminRequired,
-// privateChatOwnerOnly) and this runs the same checks main.js used to do by hand.
+const { isSudo } = require('../lib/index');
 
 async function checkPermissions(cmd, ctx) {
-    const { sock, chatId, message, isGroup, senderIsSudo, senderIsOwnerOrSudo } = ctx;
+    const { sock, chatId, message, isGroup, senderIsSudo, senderIsOwnerOrSudo, senderId } = ctx;
+
+    // Fresh sudo check — passes message so isSudo can inspect all JID forms
+    let freshSudo = false;
+    try {
+        const id = senderId || message?.key?.participant || message?.key?.remoteJid;
+        if (id) freshSudo = await isSudo(id, message);
+    } catch (e) {
+        console.error('[perm] sudo check failed:', e?.message);
+    }
+
+    const isAuthorized =
+        message.key.fromMe ||
+        senderIsOwnerOrSudo ||
+        senderIsSudo ||
+        freshSudo;
+
+    const debugDeny = (reason) => {
+        console.log('[perm-debug] DENIED:', {
+            cmd: cmd.name, reason, senderId,
+            fromMe: message.key.fromMe,
+            ctxSudo: senderIsSudo,
+            freshSudo,
+            ownerOrSudo: senderIsOwnerOrSudo,
+        });
+    };
 
     if (cmd.groupOnly && !isGroup) {
         return { allowed: false, reply: cmd.groupOnlyMessage || 'This command can only be used in groups.' };
     }
 
-    // Commands like .ban/.unban: usable in DM only by owner/sudo (group behaviour is handled by adminOnly below)
     if (cmd.privateChatOwnerOnly && !isGroup) {
-        if (!message.key.fromMe && !senderIsSudo) {
+        if (!isAuthorized) {
+            debugDeny('privateChatOwnerOnly');
             return { allowed: false, reply: cmd.privateChatOwnerOnlyMessage || `Only owner/sudo can use .${cmd.name} in private chat.` };
         }
     }
 
     if (cmd.ownerOnly) {
-        if (!message.key.fromMe && !senderIsOwnerOrSudo) {
+        if (!isAuthorized) {
+            debugDeny('ownerOnly');
             return { allowed: false, reply: cmd.ownerOnlyMessage || '❌ This command is only available for the owner or sudo!' };
         }
     }
@@ -31,7 +54,8 @@ async function checkPermissions(cmd, ctx) {
         if (cmd.botAdminRequired && !isBotAdmin) {
             return { allowed: false, reply: cmd.botAdminRequiredMessage || 'Please make the bot an admin to use admin commands.' };
         }
-        if (cmd.adminOnly && !isSenderAdmin && !message.key.fromMe) {
+        if (cmd.adminOnly && !isSenderAdmin && !isAuthorized) {
+            debugDeny('adminOnly');
             return { allowed: false, reply: cmd.adminOnlyMessage || 'Sorry, only group admins can use this command.' };
         }
     }

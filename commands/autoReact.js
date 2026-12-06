@@ -1,252 +1,214 @@
 const fs = require('fs');
 const path = require('path');
+const isOwnerOrSudo = require('../lib/isOwner');
+const { getPrefixForPhone, getPhone } = require('../lib/prefix');
 
-// Comprehensive list of emojis for reactions
+const instrumented = new WeakSet();
+const reacted = new Set();
+
+const COMMAND_SET = new Set();
+function refreshCommandSet() {
+    COMMAND_SET.clear();
+    let files = [];
+    try { files = fs.readdirSync(__dirname).filter(f => f.endsWith('.js')); }
+    catch { return; }
+    for (const file of files) {
+        if (file === 'autoReact.js') continue;
+        try {
+            const mod = require(path.join(__dirname, file));
+            const cmd = mod?.command || mod?.default?.command;
+            if (cmd?.name) COMMAND_SET.add(String(cmd.name).toLowerCase());
+            if (Array.isArray(cmd?.aliases))
+                for (const a of cmd.aliases) COMMAND_SET.add(String(a).toLowerCase());
+        } catch {}
+    }
+    console.log(`[autoReact] loaded ${COMMAND_SET.size} command names/aliases`);
+}
+
 const emojiList = [
-    // Smileys & Emotion
-    '😊', '😂', '🤣', '❤️', '😍', '😒', '😉', '😁', '👍', '👎', '🔥', '✨', '⭐', '🌟',
-    '💯', '✅', '❌', '💀', '👀', '💪', '🤔', '🤨', '😐', '😑', '😶', '🙄', '😏', '😣',
-    '😥', '😮', '🤐', '😯', '😪', '😫', '😴', '😌', '😛', '😜', '😝', '🤤', '😒', '😓',
-    '😔', '😕', '🙃', '🫠', '😲', '☹️', '🙁', '😖', '😞', '😟', '😤', '😢', '😭', '😦',
-    '😧', '😨', '😩', '🤯', '😬', '😰', '😱', '🥵', '🥶', '😳', '🤪', '😵', '😡', '😠',
-    '🤬', '😷', '🤒', '🤕', '🤢', '🤮', '🤧', '😇', '🥳', '🥺', '🤠', '🤡', '🤥', '🤫',
-    '🤭', '🧐', '🤓', '😈', '👿', '👹', '👺', '💩', '👻', '💀', '☠️', '👽', '👾', '🤖',
-    
-    // Gestures & People
-    '👍', '👎', '👌', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '👇', '☝️', '✋',
-    '👊', '👋', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💅', '🤳', '💪', '🦵', '🦶',
-    '👂', '👃', '🧠', '🫀', '🫁', '🦷', '🦴', '👀', '👁️', '👅', '👄', '💋', '🩸',
-    
-    // Animals & Nature
-    '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐻‍❄️', '🐨', '🐯', '🦁', '🐮', '🐸',
-    '🐙', '🦑', '🦐', '🦞', '🐡', '🐠', '🐟', '🐬', '🐳', '🐋', '🦈', '🐊', '🐅', '🐆',
-    '🦓', '🦍', '🦧', '🦣', '🐘', '🦏', '🦛', '🐪', '🐫', '🦒', '🦘', '🦬', '🐃', '🐂',
-    '🌹', '🌸', '🌺', '🌻', '🌼', '🌷', '🌿', '🍀', '🍁', '🍂', '🍃', '🍄', '🌵', '🌲',
-    
-    // Food & Drink
-    '🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍',
-    '🥥', '🥝', '🍅', '🍆', '🥑', '🥦', '🥬', '🥒', '🌶️', '🫑', '🌽', '🥕', '🫒', '🧄',
-    '🧅', '🥔', '🍠', '🥐', '🥖', '🫓', '🥨', '🥯', '🥞', '🧇', '🧀', '🍖', '🍗', '🥩',
-    '🍔', '🍟', '🍕', '🌭', '🥪', '🌮', '🌯', '🫔', '🥙', '🧆', '🥚', '🍳', '🥘', '🍲',
-    '🥣', '🥗', '🍿', '🧈', '🧂', '🥫', '🍱', '🍘', '🍙', '🍚', '🍛', '🍜', '🍝', '🍠',
-    
-    // Symbols
-    '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕', '💞', '💓',
-    '💗', '💖', '💘', '💝', '💟', '☮️', '✝️', '☪️', '🕉️', '☸️', '✡️', '🔯', '🕎', '☯️',
-    '☦️', '🛐', '⛎', '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓',
-    
-    // Objects
-    '⌚', '📱', '📲', '💻', '⌨️', '🖥️', '🖨️', '🖱️', '🖲️', '🕹️', '🗜️', '💽', '💾', '💿',
-    '📀', '📼', '📷', '📸', '📹', '🎥', '📽️', '🎞️', '📞', '☎️', '📟', '📠', '📺', '📻',
-    '🎙️', '🎚️', '🎛️', '🧭', '⏱️', '⏲️', '⏰', '🕰️', '⌛', '⏳', '📡', '🔋', '🔌', '💡',
-    
-    // Flags
-    '🏁', '🚩', '🎌', '🏴', '🏳️', '🏳️‍🌈', '🏳️‍⚧️', '🏴‍☠️', '🇦🇫', '🇦🇱', '🇩🇿', '🇦🇸', '🇦🇩', '🇦🇴',
-    '🇰🇪', '🇺🇬', '🇹🇿', '🇷🇼', '🇧🇮', '🇪🇹', '🇸🇴', '🇸🇸', '🇸🇩', '🇪🇬', '🇿🇦', '🇳🇬', '🇬🇭'
+    '🦠','☣️','☢️','💀','👾','👨‍💻','🕵️','🔐','🐛','🕶️',
+    '💻','🛡️','👻','🔓','🌐'
 ];
 
-// Path for storing auto-reaction state
-const USER_GROUP_DATA = path.join(__dirname, '../data/userGroupData.json');
-
-// Load auto-reaction state from file
-function loadAutoReactionState() {
+function configPath(phone) {
+    if (!phone) return path.join(__dirname, '../data/autoReact.json');
+    const dir = path.join(__dirname, '../data/accounts', phone);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    return path.join(dir, 'autoReact.json');
+}
+function loadConfig(phone) {
     try {
-        if (fs.existsSync(USER_GROUP_DATA)) {
-            const data = JSON.parse(fs.readFileSync(USER_GROUP_DATA));
-            return data.autoReaction || false;
-        }
-    } catch (error) {
-        console.error('Error loading auto-reaction state:', error);
+        const p = configPath(phone);
+        if (!fs.existsSync(p)) return { enabled: false };
+        return JSON.parse(fs.readFileSync(p, 'utf8') || '{}');
+    } catch { return { enabled: false }; }
+}
+function saveConfig(phone, cfg) {
+    try { fs.writeFileSync(configPath(phone), JSON.stringify(cfg, null, 2)); }
+    catch (e) { console.error('[autoReact] save:', e?.message); }
+}
+
+function randomEmoji() { return emojiList[Math.floor(Math.random() * emojiList.length)]; }
+function prune() {
+    if (reacted.size > 2000) {
+        const arr = [...reacted]; reacted.clear();
+        for (const id of arr.slice(-1000)) reacted.add(id);
     }
+}
+
+function getText(m) {
+    const msg = m?.message;
+    if (!msg) return '';
+    return (
+        msg.conversation ||
+        msg.extendedTextMessage?.text ||
+        msg.imageMessage?.caption ||
+        msg.videoMessage?.caption ||
+        msg.documentMessage?.caption ||
+        ''
+    );
+}
+
+function extractCommandName(text, phone) {
+    if (!text) return null;
+    const prefix = getPrefixForPhone(phone);
+    const trimmed = text.trim();
+    if (!trimmed.startsWith(prefix)) return null;
+    const after = trimmed.slice(prefix.length).trim();
+    if (!after) return null;
+    return after.split(/\s+/)[0].toLowerCase() || null;
+}
+
+function isSkippable(m) {
+    if (!m?.message || !m?.key?.id || !m?.key?.remoteJid) return true;
+    if (m.key.remoteJid === 'status@broadcast') return true;
+    if (m.message.reactionMessage) return true;
+    if (m.message.protocolMessage) return true;
+    if (m.message.senderKeyDistributionMessage) return true;
     return false;
 }
-
-// Save auto-reaction state to file
-function saveAutoReactionState(state) {
-    try {
-        // Ensure directory exists
-        const dir = path.dirname(USER_GROUP_DATA);
-        if (!fs.existsSync(dir)) {
-            fs.mkdirSync(dir, { recursive: true });
-        }
-        
-        const data = fs.existsSync(USER_GROUP_DATA) 
-            ? JSON.parse(fs.readFileSync(USER_GROUP_DATA))
-            : { groups: [], chatbot: {} };
-        
-        data.autoReaction = state;
-        fs.writeFileSync(USER_GROUP_DATA, JSON.stringify(data, null, 2));
-    } catch (error) {
-        console.error('Error saving auto-reaction state:', error);
-    }
+function isRealCommand(m, phone) {
+    const cmdName = extractCommandName(getText(m), phone);
+    return !!cmdName && COMMAND_SET.has(cmdName);
 }
 
-// Store auto-reaction state
-let isAutoReactionEnabled = loadAutoReactionState();
+async function reactTo(sock, m) {
+    const phone = getPhone(sock);
+    if (!phone) return;
+    if (!loadConfig(phone).enabled) return;
+    if (isSkippable(m)) return;
+    if (!isRealCommand(m, phone)) return;
 
-function getRandomEmoji() {
-    return emojiList[Math.floor(Math.random() * emojiList.length)];
-}
+    const id = m.key.id;
+    if (reacted.has(id)) return;
+    reacted.add(id); prune();
 
-// Function to add reaction to any text message - DEBUG VERSION
-async function addMessageReaction(sock, message) {
     try {
-        // Debug: Log that function was called
-        console.log('🔍 addMessageReaction called');
-        
-        // Check if auto-reaction is enabled
-        if (!isAutoReactionEnabled) {
-            console.log('❌ Auto-reaction disabled');
-            return;
-        }
-        
-        // Check if message exists and has an ID
-        if (!message?.key?.id) {
-            console.log('❌ No message key/id');
-            return;
-        }
-        
-        // Check if it's a text message (conversation or extendedText)
-        const isTextMessage = message.message?.conversation || 
-                             message.message?.extendedTextMessage?.text ||
-                             message.message?.imageMessage?.caption ||
-                             message.message?.videoMessage?.caption;
-        
-        if (!isTextMessage) {
-            console.log('❌ Not a text message (might be media without caption)');
-            return;
-        }
-        
-        // Don't react to command messages to avoid feedback loop
-        const text = isTextMessage.toString().toLowerCase();
-        if (text.startsWith('.autoreact')) {
-            console.log('❌ Skipping autoreact command');
-            return;
-        }
-        
-        console.log(`✅ Will react to: "${isTextMessage.substring(0, 30)}..."`);
-        
-        // Add random delay
-        await new Promise(resolve => setTimeout(resolve, Math.random() * 600 + 200));
-        
-        const emoji = getRandomEmoji();
-        console.log(`📤 Sending reaction: ${emoji}`);
-        
-        await sock.sendMessage(message.key.remoteJid, {
-            react: {
-                text: emoji,
-                key: message.key
-            }
+        await sock.sendMessage(m.key.remoteJid, {
+            react: { text: randomEmoji(), key: m.key }
         });
-        
-        console.log(`✅ Reacted with ${emoji} to message: ${isTextMessage.substring(0, 30)}...`);
-        
-    } catch (error) {
-        console.error('❌ Error in addMessageReaction:', error);
-    }
+    } catch (e) { console.error('[autoReact] send failed:', e?.message); }
 }
 
-// Function to handle autoreact command
-async function handleAutoReactCommand(sock, chatId, message, isOwner) {
-    try {
-        if (!isOwner) {
-            await sock.sendMessage(chatId, { 
-                text: '❌ This command is only available for the owner!',
-                quoted: message
-            });
-            return;
+function attachListener(sock) {
+    if (!sock || instrumented.has(sock)) return;
+    instrumented.add(sock);
+    const phone = getPhone(sock);
+    console.log(`[autoReact] listener attached (account: ${phone}, commands: ${COMMAND_SET.size})`);
+    sock.ev.on('messages.upsert', ({ messages, type }) => {
+        for (const m of messages) {
+            if (type === 'notify' || m.key?.fromMe) reactTo(sock, m).catch(() => {});
         }
+    });
+}
 
-        const messageText = message.message?.conversation || 
-                           message.message?.extendedTextMessage?.text || '';
-        const args = messageText.split(' ');
-        const action = args[1]?.toLowerCase();
+refreshCommandSet();
+setInterval(refreshCommandSet, 5 * 60 * 1000);
 
-        if (action === 'on') {
-            isAutoReactionEnabled = true;
-            saveAutoReactionState(true);
-            await sock.sendMessage(chatId, { 
-                text: `✅ *Auto-Reactions Enabled*\n\n` +
-                      `Now reacting to all text messages with random emojis!\n` +
-                      `Use .autoreact off to disable.`,
-                quoted: message
-            });
-            
-            // Add a reaction to confirm
-            setTimeout(async () => {
-                await sock.sendMessage(chatId, {
-                    react: {
-                        text: '✅',
-                        key: message.key
-                    }
-                });
-            }, 500);
-            
-        } else if (action === 'off') {
-            isAutoReactionEnabled = false;
-            saveAutoReactionState(false);
-            await sock.sendMessage(chatId, { 
-                text: `❌ *Auto-Reactions Disabled*\n\n` +
-                      `Auto-reactions have been turned off.\n` +
-                      `Use .autoreact on to enable again.`,
-                quoted: message
-            });
-            
-    
-            setTimeout(async () => {
-                await sock.sendMessage(chatId, {
-                    react: {
-                        text: '💤',
-                        key: message.key
-                    }
-                });
-            }, 500);
-            
-        } else {
-            const currentState = isAutoReactionEnabled ? '✅ ENABLED' : '❌ DISABLED';
-            const randomExamples = [];
-            for (let i = 0; i < 5; i++) {
-                randomExamples.push(getRandomEmoji());
+try {
+    const sm = require('../lib/session_manager');
+    const sweep = () => {
+        try {
+            for (const acc of (sm.list() || [])) {
+                const s = sm.get(acc.phone)?.socket;
+                if (s) attachListener(s);
             }
-            
-            await sock.sendMessage(chatId, { 
-                text: `🤖 *AUTO-REACTION SETTINGS*\n\n` +
-                      `📊 *Status:* ${currentState}\n` +
-                      `🎯 *Mode:* Random emojis on all text messages\n` +
-                      `📚 *Emoji count:* ${emojiList.length} available\n` +
-                      `🎲 *Random examples:* ${randomExamples.join(' ')}\n\n` +
-                      `📝 *Commands:*\n` +
-                      `• .autoreact on  - Enable auto-reactions\n` +
-                      `• .autoreact off - Disable auto-reactions`,
-                quoted: message
-            });
-        }
-    } catch (error) {
-        console.error('Error handling autoreact command:', error);
-        await sock.sendMessage(chatId, { 
-            text: '❌ Error controlling auto-reactions',
-            quoted: message
-        });
-    }
-}
+        } catch {}
+    };
+    sweep();
+    setInterval(sweep, 30 * 1000);
+} catch (e) { console.error('[autoReact] session_manager unavailable:', e?.message); }
 
-// Function to get current auto-reaction status
-function getAutoReactionStatus() {
-    return isAutoReactionEnabled;
+async function handleAutoReactCommand(sock, chatId, message, args) {
+    attachListener(sock);
+    const phone = getPhone(sock);
+
+    const senderId = message.key.participant || message.key.remoteJid;
+    const isOwner = await isOwnerOrSudo(senderId, sock, chatId);
+    if (!message.key.fromMe && !isOwner) {
+        return sock.sendMessage(chatId,
+            { text: '*Only the bot owner can use this command.*' },
+            { quoted: message });
+    }
+
+    const cfg = loadConfig(phone);
+    const arg = (args || '').trim().toLowerCase();
+    const p = getPrefixForPhone(phone);
+
+    if (arg === 'reload') {
+        refreshCommandSet();
+        return sock.sendMessage(chatId,
+            { text: `🔄 Reloaded. ${COMMAND_SET.size} commands known.` },
+            { quoted: message });
+    }
+
+    if (!arg) {
+        return sock.sendMessage(chatId, {
+            text:
+                `*AUTO-REACT*\n\n` +
+                `Status: ${cfg.enabled ? '✅ ON' : '❌ OFF'}\n` +
+                `Scope: *this account only*\n` +
+                `Prefix: \`${p}\`\n` +
+                `Known commands: ${COMMAND_SET.size}\n\n` +
+                `\`${p}autoreact on\` — enable\n` +
+                `\`${p}autoreact off\` — disable\n` +
+                `\`${p}autoreact reload\` — rescan`,
+        }, { quoted: message });
+    }
+
+    if (arg === 'on') {
+        saveConfig(phone, { enabled: true });
+        try { await sock.sendMessage(chatId, { react: { text: '✅', key: message.key } }); } catch {}
+        return sock.sendMessage(chatId,
+            { text: `✅ *Auto-React enabled for this account.* (${COMMAND_SET.size} commands known)` },
+            { quoted: message });
+    }
+
+    if (arg === 'off') {
+        saveConfig(phone, { enabled: false });
+        try { await sock.sendMessage(chatId, { react: { text: '💤', key: message.key } }); } catch {}
+        return sock.sendMessage(chatId,
+            { text: '❌ *Auto-React disabled for this account.*' },
+            { quoted: message });
+    }
+
+    return sock.sendMessage(chatId,
+        { text: `Usage: \`${p}autoreact on\` | \`${p}autoreact off\` | \`${p}autoreact reload\`` },
+        { quoted: message });
 }
 
 module.exports = {
-    addMessageReaction,
+    addMessageReaction: async () => {},
     handleAutoReactCommand,
-    getAutoReactionStatus
+    getAutoReactionStatus: () => false,
 };
 module.exports.command = {
-    name: 'areact',
-    aliases: ['autoreact', 'autoreaction'],
+    name: 'autoreact',
+    aliases: ['areact', 'autoreaction'],
     category: 'owner',
     ownerOnly: true,
-    description: 'Toggle auto-reacting to messages',
+    description: 'React to real commands with random emojis (per-account)',
     execute: async (ctx) => {
-        await handleAutoReactCommand(ctx.sock, ctx.chatId, ctx.message, ctx.isOwnerOrSudoCheck);
-    }
+        await handleAutoReactCommand(ctx.sock, ctx.chatId, ctx.message, ctx.argsString);
+    },
 };

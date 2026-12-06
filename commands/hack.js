@@ -235,7 +235,7 @@ async function hackCommand(sock, chatId, senderId, message) {
         `   └──== SESSION: ${Math.random().toString(36).substring(2, 30).toUpperCase()}\n\n` +
         `💉 BACKDOOR: ${['RAT', 'ROOTKIT', 'KEYLOGGER', 'WEBSHELL'][Math.floor(Math.random() * 4)]} DEPLOYED\n` +
         `🌐 C2 SERVER: ${generateIP()}:${Math.floor(Math.random() * 60000 + 1024)}\n\n` +
-        `⚠️  EDUCATIONAL PURPOSE ONLY - NO ACTUAL HACKING PERFORMED - CYPHER NODE MD`
+        `⚠️  EDUCATIONAL PURPOSE ONLY - NO ACTUAL HACKING PERFORMED - 𝐍𝐎𝐃𝐄 𝐌𝐃`
     ];
 
     const finalMessage = finalMessages[Math.floor(Math.random() * finalMessages.length)];

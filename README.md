@@ -30,8 +30,8 @@ exact format and a copy-paste template.
 - Replaced the ~900-line `switch` in `main.js` with the `core/` engine above.
   Every command's actual logic is untouched — only *how it gets wired up*
   changed (one small export added to the bottom of each existing file).
-- Removed `commands/bug.js` and its six commands (`.cyperkill`, `.cyphercall`,
-  `.cyphergroup`, `.cypherslug`, `.cypherantiblock`, `.chain`) — this module
+- Removed `commands/bug.js` and its six commands (`.cyperkill`, `.𝐍𝐎𝐃𝐄 𝐌𝐃call`,
+  `.𝐍𝐎𝐃𝐄 𝐌𝐃group`, `.𝐍𝐎𝐃𝐄 𝐌𝐃slug`, `.𝐍𝐎𝐃𝐄 𝐌𝐃antiblock`, `.chain`) — this module
   was an attack/flood tool aimed at a target's phone number, not a bot feature.
 - Command matching is now exact-word based (e.g. `.ban` matches only `ban`,
   not anything merely *starting with* "ban"). The old `startsWith`-based

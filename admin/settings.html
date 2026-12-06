@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cypher Node V3 · Admin Settings</title>
+  <title>𝐍𝐎𝐃𝐄 𝐌𝐃 V3 · Admin Settings</title>
   <style>
     :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26334d;--text:#edf2ff;--muted:#9aa8c2;--accent:#6ee7b7}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,sans-serif}
@@ -18,7 +18,7 @@
   </style>
 </head>
 <body>
-<header><div class="brand">CYPHER NODE V3<small>Administrator console</small></div><nav><a href="/admin/dashboard">Dashboard</a><button id="settingsLogout" type="button">Log out</button></nav></header>
+<header><div class="brand">𝐍𝐎𝐃𝐄 𝐌𝐃 V3<small>Administrator console</small></div><nav><a href="/admin/dashboard">Dashboard</a><button id="settingsLogout" type="button">Log out</button></nav></header>
 <main>
   <h1>Admin settings</h1>
   <p>Settings page for administrator preferences. These controls are local to this page until a matching server-side settings API is added.</p>
@@ -39,15 +39,15 @@
   const refreshRate=document.getElementById('refreshRate');
   const displayName=document.getElementById('displayName');
   try {
-    refreshRate.value=localStorage.getItem('cypherAdminRefreshRate')||'10';
-    displayName.value=localStorage.getItem('cypherAdminDisplayName')||'';
+    refreshRate.value=localStorage.getItem('𝐍𝐎𝐃𝐄 𝐌𝐃AdminRefreshRate')||'10';
+    displayName.value=localStorage.getItem('𝐍𝐎𝐃𝐄 𝐌𝐃AdminDisplayName')||'';
   } catch (_) {}
   document.getElementById('saveBtn').addEventListener('click',()=>{
     const n=Number(refreshRate.value);
     if(!Number.isInteger(n)||n<5||n>300){document.getElementById('status').textContent='Choose a refresh interval from 5 to 300 seconds.';return;}
     try {
-      localStorage.setItem('cypherAdminRefreshRate',String(n));
-      localStorage.setItem('cypherAdminDisplayName',displayName.value.trim());
+      localStorage.setItem('𝐍𝐎𝐃𝐄 𝐌𝐃AdminRefreshRate',String(n));
+      localStorage.setItem('𝐍𝐎𝐃𝐄 𝐌𝐃AdminDisplayName',displayName.value.trim());
       document.getElementById('status').textContent='Preferences saved in this browser.';
     } catch (_) { document.getElementById('status').textContent='Browser storage is unavailable.'; }
   });

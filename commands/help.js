@@ -1,13 +1,18 @@
 const settings = require('../settings');
 const fs = require('fs');
 const path = require('path');
+const { getPrefix } = require('../lib/prefix');
 
 async function helpCommand(sock, chatId, message) {
+    const p = getPrefix();
+
+    // Build the menu with the ORIGINAL dots, then swap every "➤ ."
+    // for the current prefix in one pass. Nothing else in the file changes.
     const helpMessage = `
 ╔═══════════════════╗
-   *🤖 ${settings.botName || 'CypherNode-MD'}*  
+   *🤖 ${settings.botName || '𝐍𝐎𝐃𝐄 𝐌𝐃ode-MD'}*  
    Version: *${settings.version || '3.0.0'}*
-   by ${settings.botOwner || '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅'}
+   by ${settings.botOwner || ' 𝐍𝐎𝐃𝐄 𝐌𝐃'}
    YT : ${global.ytch}
 ╚═══════════════════╝
 
@@ -226,14 +231,17 @@ async function helpCommand(sock, chatId, message) {
 ║ 
 ╚═══════════════════╝
 
-Join our channel for updates:`;
+Join our channel for updates:`
+        // Swap every "➤ ." and ".help" style prefix to the live prefix in one pass
+        .replace(/➤ \./g, `➤ ${p}`)
+        .replace(/\.help or \.menu/g, `${p}help or ${p}menu`);
 
     try {
         const imagePath = path.join(__dirname, '../assets/bot_image.jpg');
-        
+
         if (fs.existsSync(imagePath)) {
             const imageBuffer = fs.readFileSync(imagePath);
-            
+
             await sock.sendMessage(chatId, {
                 image: imageBuffer,
                 caption: helpMessage,
@@ -242,23 +250,23 @@ Join our channel for updates:`;
                     isForwarded: true,
                     forwardedNewsletterMessageInfo: {
                         newsletterJid: '120363406579591818@newsletter',
-                        newsletterName: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅',
+                        newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃',
                         serverMessageId: -1
                     }
                 }
-            },{ quoted: message });
+            }, { quoted: message });
         } else {
             console.error('Bot image not found at:', imagePath);
-            await sock.sendMessage(chatId, { 
+            await sock.sendMessage(chatId, {
                 text: helpMessage,
                 contextInfo: {
                     forwardingScore: 1,
                     isForwarded: true,
                     forwardedNewsletterMessageInfo: {
                         newsletterJid: '120363406579591818@newsletter',
-                        newsletterName: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅ by 𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅',
+                        newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃 by  𝐍𝐎𝐃𝐄 𝐌𝐃',
                         serverMessageId: -1
-                    } 
+                    }
                 }
             });
         }

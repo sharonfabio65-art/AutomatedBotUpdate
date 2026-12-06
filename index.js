@@ -1,6 +1,20 @@
+// ===== FFmpeg PATH injection =====
+const _path = require('path');
+try {
+    const _ff = require('@ffmpeg-installer/ffmpeg');
+    const _fp = require('@ffprobe-installer/ffprobe');
+    const _dirs = new Set([_path.dirname(_ff.path), _path.dirname(_fp.path)]);
+    process.env.PATH = [..._dirs, process.env.PATH].join(_path.delimiter);
+    console.log('[ffmpeg]', _ff.path);
+    console.log('[ffprobe]', _fp.path);
+} catch (e) {
+    console.warn('[ffmpeg] installer missing:', e.message);
+}
+// ===== end =====
+
 require('dotenv').config()
 /**
- * 𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 ✅ - A WhatsApp Bot
+ *  𝐍𝐎𝐃𝐄 𝐌𝐃 ✅ - A WhatsApp Bot
  * Copyright (c) 2024 Professor
  */
 require('./settings')
@@ -15,7 +29,8 @@ const PhoneNumber = require('awesome-phonenumber')
 const { imageToWebp, videoToWebp, writeExifImg, writeExifVid } = require('./lib/exif')
 const { smsg, isUrl, generateMessageTag, getBuffer, getSizeMedia, fetch, await, sleep, reSize } = require('./lib/myfunc')
 const {
-    default: makeWASocket,
+    default: makeWASocket, 
+    Browsers,
     useMultiFileAuthState,
     DisconnectReason,
     fetchLatestBaileysVersion,
@@ -97,7 +112,7 @@ app.get('/', (req, res) => {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>CypherNodeMD Bot - Pairing</title>
+    <title>𝐍𝐎𝐃𝐄 𝐌𝐃odeMD Bot - Pairing</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -550,7 +565,7 @@ app.get('/', (req, res) => {
             </div>
             <div class="bot-badge">
                 <i class="fas fa-circle" style="font-size: 6px;"></i>
-                <span>CypherNodeMD Bot</span>
+                <span>𝐍𝐎𝐃𝐄 𝐌𝐃odeMD Bot</span>
                 <i class="fas fa-circle" style="font-size: 6px;"></i>
             </div>
             <h1>Link a <span>Device</span></h1>
@@ -600,7 +615,7 @@ app.get('/', (req, res) => {
             <span>Connected successfully</span>
         </div>
         <div class="footer">
-            <span>Powered with <span class="heart">♥</span> by <a href="#">CypherNodeMD</a></span>
+            <span>Powered with <span class="heart">♥</span> by <a href="#">𝐍𝐎𝐃𝐄 𝐌𝐃odeMD</a></span>
         </div>
         <div class="device-id">🔑 Device: ${sessionId.substring(0, 12)}...</div>
     </div>
@@ -1056,8 +1071,40 @@ app.post('/admin/api/accounts/:phone/:action', requireAdmin, async (req, res) =>
     const action = req.params.action
     if (!/^\d{7,20}$/.test(phone)) return res.status(400).json({ error: 'Invalid phone number.' })
     try {
+        if (action === 'startbot') {
+            const account = sessionManager.get(phone)
+            if (!account?.socket) {
+                return res.status(404).json({ error: 'This account is not connected in the current process.' })
+            }
+            if (account.status !== 'connected') {
+                return res.status(400).json({ error: 'Account must be connected first.' })
+            }
+            try {
+                const { getPrefix } = require('./lib/prefix')
+                const botNumber = account.socket.user.id.split(':')[0] + '@s.whatsapp.net'
+                const text = `${getPrefix()}startbot`
+                const sent = await account.socket.sendMessage(botNumber, { text })
+                setTimeout(() => {
+                    try {
+                        account.socket.ev.emit('messages.upsert', {
+                            messages: [sent],
+                            type: 'notify',
+                        })
+                    } catch (e) {
+                        console.error('Manual notify emit failed:', e)
+                    }
+                }, 500)
+                logAdminAction('startbot', phone, 'StartBot command triggered from admin panel')
+                return res.json({ success: true, message: 'StartBot command sent.' })
+            } catch (error) {
+                console.error(`Start bot failed for ${phone}:`, error)
+                logAdminAction('startbot_error', phone, error.message)
+                return res.status(500).json({ error: `Failed to trigger start: ${error.message}` })
+            }
+        }
         if (action === 'cleanup') {
             const account = sessionManager.get(phone)
+            // ... rest unchanged
             if (!account) return res.status(404).json({ error: 'This account is not active in the current process.' })
             const before = account.store?.getStats?.() || null
             account.store?.clearData?.()
@@ -1125,7 +1172,7 @@ setInterval(() => {
 let phoneNumber = "254787482014"
 let owner = JSON.parse(fs.readFileSync('./data/owner.json'))
 
-global.botname = "Cypher Node MD Admin"
+global.botname = "𝐍𝐎𝐃𝐄 𝐌𝐃"
 global.themeemoji = "•"
 const pairingCode = !!phoneNumber || process.argv.includes("--pairing-code")
 const useMobile = process.argv.includes("--mobile")
@@ -1245,7 +1292,9 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
             version,
             logger: pino({ level: 'silent' }),
             printQRInTerminal: !pairingCode,
-            browser: ["Ubuntu", "Chrome", "20.0.04"],
+            browser: state.creds.registered
+    ? Browsers.android('Chrome')
+    : ['Ubuntu', 'Chrome', '20.0.04'],
             auth: {
                 creds: state.creds,
                 keys: makeCacheableSignalKeyStore(state.keys, pino({ level: "fatal" }).child({ level: "fatal" })),
@@ -1408,12 +1457,12 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
                 }
 
                 await delay(1999)
-                console.log(chalk.yellow(`\n\n                  ${chalk.bold.blue(`[ ${global.botname || '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 ✅'} ]`)}\n\n`))
+                console.log(chalk.yellow(`\n\n                  ${chalk.bold.blue(`[ ${global.botname || ' 𝐍𝐎𝐃𝐄 𝐌𝐃 ✅'} ]`)}\n\n`))
                 console.log(chalk.cyan(`< ================================================== >`))
-                console.log(chalk.magenta(`\n${global.themeemoji || '•'} YT CHANNEL: 𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅`))
-                console.log(chalk.magenta(`${global.themeemoji || '•'} GITHUB: mrunqiuehacker`))
+                console.log(chalk.magenta(`\n${global.themeemoji || '•'} YT CHANNEL:  𝐍𝐎𝐃𝐄 𝐌𝐃`))
+                console.log(chalk.magenta(`${global.themeemoji || '•'} GITHUB: sharonfabio65-art`))
                 console.log(chalk.magenta(`${global.themeemoji || '•'} WA NUMBER: ${owner}`))
-                console.log(chalk.magenta(`${global.themeemoji || '•'} CREDIT: 𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅`))
+                console.log(chalk.magenta(`${global.themeemoji || '•'} CREDIT:  𝐍𝐎𝐃𝐄 𝐌𝐃`))
                 console.log(chalk.green(`${global.themeemoji || '•'} 🤖 Bot Connected Successfully! ✅`))
                 console.log(chalk.blue(`Bot Version: ${settings.version}`))
             }
@@ -1452,35 +1501,18 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
             }
         })
 
-        // Anticall handler
-        const antiCallNotified = new Set();
+  // Anticall handler
         XeonBotInc.ev.on('call', async (calls) => {
             try {
-                const { readState: readAnticallState } = require('./commands/anticall');
-                const state = readAnticallState();
-                if (!state.enabled) return;
+                const { handleCall } = require('./commands/anticall');
                 for (const call of calls) {
-                    const callerJid = call.from || call.peerJid || call.chatId;
-                    if (!callerJid) continue;
-                    try {
-                        try {
-                            if (typeof XeonBotInc.rejectCall === 'function' && call.id) {
-                                await XeonBotInc.rejectCall(call.id, callerJid);
-                            } else if (typeof XeonBotInc.sendCallOfferAck === 'function' && call.id) {
-                                await XeonBotInc.sendCallOfferAck(call.id, callerJid, 'reject');
-                            }
-                        } catch {}
-                        if (!antiCallNotified.has(callerJid)) {
-                            antiCallNotified.add(callerJid);
-                            setTimeout(() => antiCallNotified.delete(callerJid), 60000);
-                            await XeonBotInc.sendMessage(callerJid, { text: '📵 Anticall is enabled. Your call was rejected and you will be blocked.' });
-                        }
-                    } catch {}
-                    setTimeout(async () => {
-                        try { await XeonBotInc.updateBlockStatus(callerJid, 'block'); } catch {}
-                    }, 800);
+                    handleCall(XeonBotInc, call).catch(e =>
+                        console.error('[anticall] call event error:', e?.message)
+                    );
                 }
-            } catch (e) {}
+            } catch (e) {
+                console.error('[anticall] call event setup error:', e?.message);
+            }
         });
 
         XeonBotInc.ev.on('group-participants.update', async (update) => {

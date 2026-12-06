@@ -1,5 +1,5 @@
 {
-  "name": "CypherNode",
+  "name": "𝐍𝐎𝐃𝐄 𝐌𝐃ode",
   "version": "1.0.0",
   "description": "WhatsApp Bot",
   "main": "index.js",
@@ -13,7 +13,7 @@
     "install:panel": "npm install --legacy-peer-deps",
     "install:force": "npm install --force",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "docker:build": "docker build -t docker run -e SESSION_ID=$SESSION_ID CypherNode"
+    "docker:build": "docker build -t docker run -e SESSION_ID=$SESSION_ID 𝐍𝐎𝐃𝐄 𝐌𝐃ode"
   },
   "keywords": [
     "whatsapp-bot"
@@ -22,7 +22,9 @@
   "license": "ISC",
   "dependencies": {
     "@adiwajshing/keyed-db": "^0.2.4",
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffprobe-installer/ffprobe": "^2.1.2",
     "@hapi/boom": "^10.0.1",
     "@types/node": "^18.0.6",
     "@whiskeysockets/baileys": "^7.0.0-rc.9",
@@ -66,6 +68,7 @@
     "sharp": "^0.32.6",
     "tough-cookie": "^5.0.0",
     "translate-google-api": "^1.0.4",
+    "wa-sound-sticker": "^1.0.0",
     "ws": "^8.17.1",
     "yargs": "^17.6.0",
     "yargs-parser": "^21.1.1",

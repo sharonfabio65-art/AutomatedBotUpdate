@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cypher Node V3 · Dashboard</title>
+  <title>𝐍𝐎𝐃𝐄 𝐌𝐃 V3 · Dashboard</title>
   <style>
     :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26334d;--text:#edf2ff;--muted:#9aa8c2;--accent:#6ee7b7;--red:#fb7185;--amber:#fbbf24}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,sans-serif}
@@ -24,7 +24,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">CYPHER NODE V3<small>Administrator console</small></div>
+  <div class="brand">𝐍𝐎𝐃𝐄 𝐌𝐃 V3<small>Administrator console</small></div>
   <nav><a href="/admin/settings">Settings</a><button id="logoutBtn">Log out</button></nav>
 </header>
 <main>
@@ -38,7 +38,7 @@
   <section class="panel">
     <div class="panel-head"><h2>WhatsApp accounts</h2><input id="accountSearch" type="search" placeholder="Search phone numbers" aria-label="Search phone numbers"><span class="muted" id="updated">Not loaded yet</span></div>
     <div class="table-wrap"><table><thead><tr><th>Phone number</th><th>Status</th><th>Actions</th></tr></thead><tbody id="accountsBody"><tr><td colspan="3" class="empty">Loading accounts…</td></tr></tbody></table></div>
-    <div class="notice">Cleanup clears disposable account store/cache data only when the server endpoint is implemented to preserve authentication. Terminate disconnects the selected session.</div>
+    <div class="notice">Cleanup clears disposable account store/cache data only when the server endpoint is implemented to preserve authentication. Terminate disconnects the selected session. StartBot sends <code>.startbot</code> to the bot's own number.</div>
   </section>
   <section class="panel">
     <h2>Blocked numbers</h2>
@@ -61,10 +61,19 @@
     b.addEventListener('click', () => runAccountAction(action, phone)); return b;
   }
   async function runAccountAction(action, phone) {
-    const prompts = {cleanup:'Clear disposable data for '+phone+'? Authentication should be preserved.', terminate:'Terminate and disconnect '+phone+'?', block:'Block '+phone+' and terminate its session?', unblock:'Unblock '+phone+'?'};
+    const prompts = {
+      startbot:'Send .startbot to '+phone+'? This will trigger the bot to start.',
+      cleanup:'Clear disposable data for '+phone+'? Authentication should be preserved.',
+      terminate:'Terminate and disconnect '+phone+'?',
+      block:'Block '+phone+' and terminate its session?',
+      unblock:'Unblock '+phone+'?'
+    };
     if (!confirm(prompts[action] || 'Continue?')) return;
-    try { await api(`/admin/api/accounts/${encodeURIComponent(phone)}/${action}`, {method:'POST',body:'{}'}); say(`${action} completed for ${phone}.`); await refresh(); }
-    catch (e) { say(e.message); }
+    try {
+      const result = await api(`/admin/api/accounts/${encodeURIComponent(phone)}/${action}`, {method:'POST',body:'{}'});
+      say(result?.message || `${action} completed for ${phone}.`);
+      await refresh();
+    } catch (e) { say(e.message); }
   }
   async function refresh() {
     try {
@@ -81,7 +90,16 @@
         td1.textContent=phone;
         const status=document.createElement('span'); status.className='pill '+(account.connected?'connected':'disconnected'); status.textContent=account.connected?'Connected':(account.status||'Disconnected'); td2.append(status);
         const actions=document.createElement('div'); actions.className='actions';
-        actions.append(actionButton('Reconnect','reconnect',phone),actionButton('Cleanup','cleanup',phone),actionButton('Terminate','terminate',phone,'danger'),actionButton('Block','block',phone,'danger'));
+        // StartBot only makes sense when connected
+        if (account.connected) {
+          actions.append(actionButton('StartBot','startbot',phone,'good'));
+        }
+        actions.append(
+          actionButton('Reconnect','reconnect',phone),
+          actionButton('Cleanup','cleanup',phone),
+          actionButton('Terminate','terminate',phone,'danger'),
+          actionButton('Block','block',phone,'danger')
+        );
         td3.append(actions);tr.append(td1,td2,td3);body.append(tr);
       }
       $('updated').textContent='Updated '+new Date().toLocaleTimeString();

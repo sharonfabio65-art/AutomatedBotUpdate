@@ -64,5 +64,11 @@
   "chatbot": {
     "120363407489449640@g.us": true
   },
-  "autoReaction": true
+  "autoReaction": true,
+  "antitag": {
+    "120363409255346858@g.us": {
+      "enabled": true,
+      "action": "delete"
+    }
+  }
 }

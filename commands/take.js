@@ -14,7 +14,7 @@ async function takeCommand(sock, chatId, message, args) {
         }
 
         // Get the packname from args or use default
-        const packname = args.join(' ') || '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 ✅';
+        const packname = args.join(' ') || ' 𝐍𝐎𝐃𝐄 𝐌𝐃 ✅';
 
         try {
             // Download the sticker

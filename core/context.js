@@ -1,12 +1,8 @@
-// core/context.js
-// Builds the single "ctx" object every command and event handler receives.
-// This replaces the pile of local variables that used to be computed by hand
-// inside main.js's handleMessages() for every single message.
-
 const fs = require('fs');
 const isAdmin = require('../lib/isAdmin');
 const { isSudo } = require('../lib/index');
 const isOwnerOrSudo = require('../lib/isOwner');
+const { getPrefix } = require('../lib/prefix');
 
 const channelInfo = {
     contextInfo: {
@@ -14,7 +10,7 @@ const channelInfo = {
         isForwarded: true,
         forwardedNewsletterMessageInfo: {
             newsletterJid: '120363406579591818@newsletter',
-            newsletterName: '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅',
+            newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃',
             serverMessageId: -1
         }
     }
@@ -40,6 +36,12 @@ async function buildContext(sock, message) {
     const senderIsOwnerOrSudo = await isOwnerOrSudo(senderId, sock, chatId);
     const isOwnerOrSudoCheck = message.key.fromMe || senderIsOwnerOrSudo;
 
+    const prefix = getPrefix();
+    const prefixRegex = new RegExp(
+        prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+',
+        'g'
+    );
+
     const userMessage = (
         message.message?.conversation?.trim() ||
         message.message?.extendedTextMessage?.text?.trim() ||
@@ -47,7 +49,7 @@ async function buildContext(sock, message) {
         message.message?.videoMessage?.caption?.trim() ||
         message.message?.buttonsResponseMessage?.selectedButtonId?.trim() ||
         ''
-    ).toLowerCase().replace(/\.\s+/g, '.').trim();
+    ).toLowerCase().replace(prefixRegex, prefix).trim();
 
     const rawText = message.message?.conversation?.trim() ||
         message.message?.extendedTextMessage?.text?.trim() ||
@@ -58,17 +60,16 @@ async function buildContext(sock, message) {
     const mentionedJid = message.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
     const quotedMessage = message.message?.extendedTextMessage?.contextInfo?.quotedMessage || null;
 
-    // cmdName: the word right after the dot, e.g. ".ban @x" -> "ban"
     let cmdName = '';
-    let argsString = '';     // lowercased, everything after the command word
-    let rawArgsString = '';  // original casing, everything after the command word
-    if (userMessage.startsWith('.')) {
+    let argsString = '';
+    let rawArgsString = '';
+    if (userMessage.startsWith(prefix)) {
         const firstSpace = userMessage.indexOf(' ');
-        cmdName = (firstSpace === -1 ? userMessage.slice(1) : userMessage.slice(1, firstSpace));
+        cmdName = (firstSpace === -1
+            ? userMessage.slice(prefix.length)
+            : userMessage.slice(prefix.length, firstSpace));
         argsString = (firstSpace === -1 ? '' : userMessage.slice(firstSpace + 1).trim());
 
-        // rawText may have different length/casing than userMessage (which is normalized),
-        // so re-derive the raw remainder by stripping the same leading ".cmdName" length.
         const rawFirstSpace = rawText.indexOf(' ');
         rawArgsString = (rawFirstSpace === -1 ? '' : rawText.slice(rawFirstSpace + 1).trim());
     }
@@ -92,13 +93,13 @@ async function buildContext(sock, message) {
         senderIsOwnerOrSudo,
         isOwnerOrSudoCheck,
         isPublic: readIsPublic(),
-        userMessage,     // full lowercased message, e.g. ".ban @user"
-        rawText,         // original-case full message
-        cmdName,         // just "ban"
-        argsString,      // lowercased remainder, e.g. "@user"
-        rawArgsString,   // original-case remainder
-        args,            // lowercased remainder split into words
-        rawArgs,         // original-case remainder split into words
+        userMessage,
+        rawText,
+        cmdName,
+        argsString,
+        rawArgsString,
+        args,
+        rawArgs,
         mentionedJid,
         quotedMessage,
         channelInfo,

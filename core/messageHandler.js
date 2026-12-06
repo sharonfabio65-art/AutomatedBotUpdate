@@ -1,21 +1,11 @@
 // core/messageHandler.js
-//
-// This replaces the old main.js. Everything that is NOT a "." command —
-// autoread, antidelete storage, button replies, ban checks, moderation
-// (badwords/antilink/antitag/mentions), the chatbot auto-reply, pm blocker,
-// and group join/leave/promote/demote events — is kept exactly as it was.
-//
-// The one thing that changed is how "." commands get routed: instead of a
-// ~900-line switch statement, we hand the message to the command registry
-// built by core/commandLoader.js + core/dispatcher.js. See commands/README.md
-// for how to add a new command.
-
 const fs = require('fs');
 const { isBanned } = require('../lib/isBanned');
 const { isSudo } = require('../lib/index');
 const isOwnerOrSudo = require('../lib/isOwner');
 const isAdmin = require('../lib/isAdmin');
 const { Antilink } = require('../lib/antilink');
+const { getPrefixFor } = require('../lib/prefix');
 
 const { buildContext, channelInfo } = require('./context');
 const { loadCommands } = require('./commandLoader');
@@ -40,9 +30,8 @@ const { incrementMessageCount } = require('../commands/topmembers');
 global.packname = require('../settings').packname;
 global.author = require('../settings').author;
 global.channelLink = 'https://whatsapp.com/channel/0029Vb7EA8S2kNFvvdVZA60Y';
-global.ytch = '𝐂𝐘𝐏𝐇𝐄𝐑 𝐍𝐎𝐃𝐄 𝐌𝐃✅';
+global.ytch = ' 𝐍𝐎𝐃𝐄 𝐌𝐃';
 
-// Build the command registry once at startup (this is the auto-loader step).
 const registry = loadCommands();
 const dispatcher = createDispatcher(registry);
 
@@ -90,21 +79,27 @@ async function handleMessages(sock, messageUpdate, printLog) {
         const ctx = await buildContext(sock, message);
         const { userMessage, rawText } = ctx;
 
-        if (userMessage.startsWith('.')) {
+        const prefix = getPrefixFor(sock);
+
+        if (userMessage.startsWith(prefix)) {
             console.log(`📝 Command used in ${isGroup ? 'group' : 'private'}: ${userMessage}`);
         }
 
         const isPublic = ctx.isPublic;
-        const isOwnerOrSudoCheck = ctx.isOwnerOrSudoCheck;
+        // SUDO FIX: combine ctx check with direct sudo detection + fromMe
+        const isOwnerOrSudoCheck =
+            ctx.isOwnerOrSudoCheck ||
+            senderIsSudo ||
+            senderIsOwnerOrSudo ||
+            message.key.fromMe;
 
-        if (isBanned(senderId) && !userMessage.startsWith('.unban')) {
+        if (isBanned(senderId) && !userMessage.startsWith(prefix + 'unban')) {
             if (Math.random() < 0.1) {
                 await sock.sendMessage(chatId, { text: '❌ You are banned from using the bot. Contact an admin to get unbanned.', ...channelInfo });
             }
             return;
         }
 
-        // Tic-tac-toe numeric move shortcut
         if (/^[1-9]$/.test(userMessage) || userMessage.toLowerCase() === 'surrender') {
             await handleTicTacToeMove(sock, chatId, senderId, userMessage);
             return;
@@ -121,9 +116,10 @@ async function handleMessages(sock, messageUpdate, printLog) {
             await Antilink(message, sock);
         }
 
-        if (!isGroup && !message.key.fromMe && !senderIsSudo) {
+        // PM blocker — sudo/owner bypass
+        if (!isGroup && !message.key.fromMe && !senderIsSudo && !senderIsOwnerOrSudo) {
             try {
-                const pmState = readPmBlockerState();
+                const pmState = readPmBlockerState(sock);
                 if (pmState.enabled) {
                     await sock.sendMessage(chatId, { text: pmState.message || 'Private messages are blocked. Please contact the owner in groups only.' });
                     await new Promise(r => setTimeout(r, 1500));
@@ -133,7 +129,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
             } catch (e) { }
         }
 
-        if (!userMessage.startsWith('.')) {
+        if (!userMessage.startsWith(prefix)) {
             await handleAutotypingForMessage(sock, chatId, userMessage);
             if (isGroup) {
                 await handleTagDetection(sock, chatId, message, senderId);
@@ -145,6 +141,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
             return;
         }
 
+        // PRIVATE MODE GATE — sudo/owner bypass
         if (!isPublic && !isOwnerOrSudoCheck) {
             return;
         }
@@ -171,10 +168,17 @@ async function handleGroupParticipantUpdate(sock, update) {
         const { id, participants, action, author } = update;
         if (!id.endsWith('@g.us')) return;
 
+        // Per-account mode
         let isPublic = true;
         try {
-            const modeData = JSON.parse(fs.readFileSync('./data/messageCount.json'));
-            if (typeof modeData.isPublic === 'boolean') isPublic = modeData.isPublic;
+            const phone = sock?.user?.id ? String(sock.user.id).split(':')[0].split('@')[0] : null;
+            if (phone) {
+                const mp = require('path').join(__dirname, '../data/accounts', phone, 'mode.json');
+                if (fs.existsSync(mp)) {
+                    const d = JSON.parse(fs.readFileSync(mp, 'utf8') || '{}');
+                    if (typeof d.isPublic === 'boolean') isPublic = d.isPublic;
+                }
+            }
         } catch (e) { }
 
         if (action === 'promote') {
