@@ -1,278 +1,102 @@
-const settings = require('../settings');
 const fs = require('fs');
 const path = require('path');
-const { getPrefix } = require('../lib/prefix');
+const settings = require('../settings');
+const { getPrefixFor } = require('../lib/prefix');
+
+const MENU_CONFIG = path.join(__dirname, '../data/menuConfig.json');
+
+function loadConfig() {
+    try {
+        if (!fs.existsSync(MENU_CONFIG)) return null;
+        return JSON.parse(fs.readFileSync(MENU_CONFIG, 'utf8'));
+    } catch (e) {
+        console.error('[help] config load:', e?.message);
+        return null;
+    }
+}
+
+function buildMenu(cfg, prefix) {
+    const lines = [];
+
+    // 1. Title
+    const botName = cfg.botName || settings.botName || 'NODE MD';
+    lines.push(`*〔 🤖 ${botName} BOT 〕*`);
+    lines.push('');
+
+    // 2. Bot Info (Fixed formatting and alignment)
+    lines.push(`🤖 *Bot*     : ${botName}`);
+    lines.push(`📌 *Version* : v${cfg.version || settings.version || '3.0.0'}`);
+    lines.push(`👤 *Owner*   : ${cfg.owner || settings.botOwner || 'Cypher Node MD Admin'}`);
+    lines.push('');
+
+    // 3. Categories
+    for (const cat of (cfg.categories || [])) {
+        if (!cat.commands || !cat.commands.length) continue;
+        
+        const line = '━━━━━━━━━━━━━━━━━━━';
+        
+        // Top line, Centered Bold Category, Bottom line
+        lines.push(line);
+        lines.push(`      *${cat.title.toUpperCase()}*`);
+        lines.push(line);
+        lines.push('');
+
+        for (const cmd of cat.commands) {
+            if (!cmd) continue;
+            lines.push(`▸ ${prefix}${cmd}`);
+        }
+        lines.push('');
+    }
+
+    // 4. Footer Channel Link
+    if (cfg.channelLink) {
+        lines.push('━━━━━━━━━━━━━━━━━━━');
+        lines.push(`📢 *Join our channel:*`);
+        lines.push(cfg.channelLink);
+    }
+
+    return lines.join('\n').trim();
+}
 
 async function helpCommand(sock, chatId, message) {
-    const p = getPrefix();
+    const prefix = getPrefixFor(sock);
+    const cfg = loadConfig();
 
-    // Build the menu with the ORIGINAL dots, then swap every "➤ ."
-    // for the current prefix in one pass. Nothing else in the file changes.
-    const helpMessage = `
-╔═══════════════════╗
-   *🤖 ${settings.botName || '𝐍𝐎𝐃𝐄 𝐌𝐃ode-MD'}*  
-   Version: *${settings.version || '3.0.0'}*
-   by ${settings.botOwner || ' 𝐍𝐎𝐃𝐄 𝐌𝐃'}
-   YT : ${global.ytch}
-╚═══════════════════╝
+    if (!cfg) {
+        await sock.sendMessage(chatId,
+            { text: '⚠️ Menu config not found. Create `data/menuConfig.json`.' },
+            { quoted: message });
+        return;
+    }
 
-*Available Commands:*
-
-╔═══════════════════╗
-🌐 *General Commands*:
-║ ➤ .help or .menu
-║ ➤ .ping
-║ ➤ .alive
-║ ➤ .tts <text>
-║ ➤ .owner
-║ ➤ .joke
-║ ➤ .quote
-║ ➤ .fact
-║ ➤ .weather <city>
-║ ➤ .news
-║ ➤ .attp <text>
-║ ➤ .lyrics <song_title>
-║ ➤ .8ball <question>
-║ ➤ .groupinfo
-║ ➤ .staff or .admins 
-║ ➤ .vv
-║ ➤ .trt <text> <lang>
-║ ➤ .ss <link>
-║ ➤ .jid
-║ ➤ .url
-╚═══════════════════╝ 
-
-╔═══════════════════╗
-👮‍♂️ *Admin Commands*:
-║ ➤ .ban @user
-║ ➤ .promote @user
-║ ➤ .demote @user
-║ ➤ .mute <minutes>
-║ ➤ .unmute
-║ ➤ .delete or .del
-║ ➤ .kick @user
-║ ➤ .warnings @user
-║ ➤ .warn @user
-║ ➤ .antilink
-║ ➤ .antibadword
-║ ➤ .clear
-║ ➤ .tag <message>
-║ ➤ .tagall
-║ ➤ .tagnotadmin
-║ ➤ .hidetag <message>
-║ ➤ .chatbot
-║ ➤ .resetlink
-║ ➤ .antitag <on/off>
-║ ➤ .welcome <on/off>
-║ ➤ .goodbye <on/off>
-║ ➤ .setgdesc <description>
-║ ➤ .setgname <new name>
-║ ➤ .setgpp (reply to image)
-╚═══════════════════╝
-
-╔═══════════════════╗
-🔒 *Owner Commands*:
-║ ➤ .mode <public/private>
-║ ➤ .clearsession
-║ ➤ .antidelete
-║ ➤ .cleartmp
-║ ➤ .update
-║ ➤ .settings
-║ ➤ .setpp <reply to image>
-║ ➤ .autoreact <on/off>
-║ ➤ .autostatus <on/off>
-║ ➤ .autostatus react <on/off>
-║ ➤ .autotyping <on/off>
-║ ➤ .autoread <on/off>
-║ ➤ .anticall <on/off>
-║ ➤ .pmblocker <on/off/status>
-║ ➤ .pmblocker setmsg <text>
-║ ➤ .setmention <reply to msg>
-║ ➤ .mention <on/off>
-║ ➤ .block <reply to user massage>
-╚═══════════════════╝
-
-╔═══════════════════╗
-🎨 *Image/Sticker Commands*:
-║ ➤ .blur <image>
-║ ➤ .simage <reply to sticker>
-║ ➤ .sticker <reply to image>
-║ ➤ .removebg
-║ ➤ .remini
-║ ➤ .crop <reply to image>
-║ ➤ .tgsticker <Link>
-║ ➤ .meme
-║ ➤ .take <packname> 
-║ ➤ .emojimix <emj1>+<emj2>
-║ ➤ .igs <insta link>
-║ ➤ .igsc <insta link>
-║ ➤ .getpp <reply to user massage>
-║
-╚═══════════════════╝  
-
-╔═══════════════════╗
-🖼️ *Pies Commands*:
-║ ➤ .pies <country>
-║ ➤ .china 
-║ ➤ .indonesia 
-║ ➤ .japan 
-║ ➤ .korea 
-║ ➤ .hijab
-╚═══════════════════╝
-
-╔═══════════════════╗
-🎮 *Game Commands*:
-║ ➤ .tictactoe @user
-║ ➤ .hangman
-║ ➤ .guess <letter>
-║ ➤ .trivia
-║ ➤ .answer <answer>
-║ ➤ .truth
-║ ➤ .dare
-╚═══════════════════╝
-
-╔═══════════════════╗
-🤖 *AI Commands*:
-║ ➤ .gpt <question>
-║ ➤ .gemini <question>
-║ ➤ .imagine <prompt>
-║ ➤ .flux <prompt>
-║ ➤ .sora <prompt>
-╚═══════════════════╝
-
-╔═══════════════════╗
-🎯 *Fun Commands*:
-║ ➤ .compliment @user
-║ ➤ .hack <Fake hacking text>
-║ ➤ .insult @user
-║ ➤ .flirt 
-║ ➤ .shayari
-║ ➤ .goodnight
-║ ➤ .roseday
-║ ➤ .character @user
-║ ➤ .wasted @user
-║ ➤ .ship @user
-║ ➤ .simp @user
-║ ➤ .stupid @user [text]
-╚═══════════════════╝
-
-╔═══════════════════╗
-🔤 *Textmaker*:
-║ ➤ .metallic <text>
-║ ➤ .ice <text>
-║ ➤ .snow <text>
-║ ➤ .impressive <text>
-║ ➤ .matrix <text>
-║ ➤ .light <text>
-║ ➤ .neon <text>
-║ ➤ .devil <text>
-║ ➤ .purple <text>
-║ ➤ .thunder <text>
-║ ➤ .leaves <text>
-║ ➤ .1917 <text>
-║ ➤ .arena <text>
-║ ➤ .hacker <text>
-║ ➤ .sand <text>
-║ ➤ .blackpink <text>
-║ ➤ .glitch <text>
-║ ➤ .fire <text>
-╚═══════════════════╝
-
-╔═══════════════════╗
-📥 *Downloader*:
-║ ➤ .play <song_name>
-║ ➤ .song <song_name>
-║ ➤ .spotify <query>
-║ ➤ .instagram <link>
-║ ➤ .facebook <link>
-║ ➤ .tiktok <link>
-║ ➤ .video <song name>
-║ ➤ .ytmp4 <Link>
-╚═══════════════════╝
-
-╔═══════════════════╗
-🧩 *MISC*:
-║ ➤ .heart
-║ ➤ .horny
-║ ➤ .circle
-║ ➤ .lgbt
-║ ➤ .lolice
-║ ➤ .its-so-stupid
-║ ➤ .namecard 
-║ ➤ .oogway
-║ ➤ .tweet
-║ ➤ .ytcomment 
-║ ➤ .comrade 
-║ ➤ .gay 
-║ ➤ .glass 
-║ ➤ .jail 
-║ ➤ .passed 
-║ ➤ .triggered
-╚═══════════════════╝
-
-╔═══════════════════╗
-🖼️ *ANIME*:
-║ ➤ .nom 
-║ ➤ .poke 
-║ ➤ .cry 
-║ ➤ .kiss 
-║ ➤ .pat 
-║ ➤ .hug 
-║ ➤ .wink 
-║ ➤ .facepalm 
-╚═══════════════════╝
-
-╔═══════════════════╗
-💻 
-║ 
-║ 
-║ *More updates Coming soon*
-║ 
-║ 
-╚═══════════════════╝
-
-Join our channel for updates:`
-        // Swap every "➤ ." and ".help" style prefix to the live prefix in one pass
-        .replace(/➤ \./g, `➤ ${p}`)
-        .replace(/\.help or \.menu/g, `${p}help or ${p}menu`);
+    const text = buildMenu(cfg, prefix);
+    const imagePath = path.join(__dirname, '../assets', cfg.image || 'bot_image.jpg');
+    const forwardInfo = {
+        forwardingScore: 1,
+        isForwarded: true,
+        forwardedNewsletterMessageInfo: {
+            newsletterJid: '120363406579591818@newsletter',
+            newsletterName: cfg.botName || 'NODE MD',
+            serverMessageId: -1
+        }
+    };
 
     try {
-        const imagePath = path.join(__dirname, '../assets/bot_image.jpg');
-
         if (fs.existsSync(imagePath)) {
-            const imageBuffer = fs.readFileSync(imagePath);
-
             await sock.sendMessage(chatId, {
-                image: imageBuffer,
-                caption: helpMessage,
-                contextInfo: {
-                    forwardingScore: 1,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363406579591818@newsletter',
-                        newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃',
-                        serverMessageId: -1
-                    }
-                }
+                image: fs.readFileSync(imagePath),
+                caption: text,
+                contextInfo: forwardInfo
             }, { quoted: message });
         } else {
-            console.error('Bot image not found at:', imagePath);
             await sock.sendMessage(chatId, {
-                text: helpMessage,
-                contextInfo: {
-                    forwardingScore: 1,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363406579591818@newsletter',
-                        newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃 by  𝐍𝐎𝐃𝐄 𝐌𝐃',
-                        serverMessageId: -1
-                    }
-                }
-            });
+                text,
+                contextInfo: forwardInfo
+            }, { quoted: message });
         }
-    } catch (error) {
-        console.error('Error in help command:', error);
-        await sock.sendMessage(chatId, { text: helpMessage });
+    } catch (e) {
+        console.error('[help] send failed:', e?.message);
+        await sock.sendMessage(chatId, { text });
     }
 }
 
@@ -285,6 +109,6 @@ module.exports.command = {
     description: 'Show the command menu',
     showTypingAfter: true,
     execute: async (ctx) => {
-        await helpCommand(ctx.sock, ctx.chatId, ctx.message, global.channelLink);
+        await helpCommand(ctx.sock, ctx.chatId, ctx.message);
     }
 };

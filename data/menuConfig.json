@@ -1,0 +1,225 @@
+{
+  "title": "〔 🤖 𝐍𝐎𝐃𝐄 𝐌𝐃 𝐁𝐎𝐓 〕",
+  "botName": "𝐍𝐎𝐃𝐄 𝐌𝐃 𝐁𝐎𝐓",
+  "version": "➌.⓿.➏",
+  "owner": "𝔏𝔢𝔤𝔞𝔠𝔶 𝔖𝔬𝔣𝔱𝔴𝔞𝔯𝔢𝔰",
+  "channelLink": "https://whatsapp.com/channel/0029Vb7EA8S2kNFvvdVZA60Y",
+  "image": "bot_image.jpg",
+  "categories": [
+    {
+      "title": "🌐 𝓖𝓔𝓝𝓔𝓡𝓐𝓛",
+      "commands": [
+        "help",
+        "ping",
+        "alive",
+        "tts <text>",
+        "owner",
+        "joke",
+        "quote",
+        "fact",
+        "weather <city>",
+        "news",
+        "attp <text>",
+        "lyrics <song>",
+        "8ball <q>",
+        "groupinfo",
+        "staff",
+        "vv",
+        "trt <text> <lang>",
+        "ss <link>",
+        "jid",
+        "url"
+      ]
+    },
+    {
+      "title": "👮 𝓐𝓓𝓜𝓘𝓝",
+      "commands": [
+        "ban @user",
+        "demote @user",
+        "mute <min>",
+        "unmute",
+        "delete",
+        "kick @user",
+        "warnings @user",
+        "warn @user",
+        "antilink",
+        "antibadword",
+        "clear",
+        "tag <msg>",
+        "tagall",
+        "tagnotadmin",
+        "hidetag <msg>",
+        "chatbot",
+        "resetlink",
+        "antitag <on/off>",
+        "welcome <on/off>",
+        "goodbye <on/off>",
+        "setgdesc <text>",
+        "setgname <name>",
+        "setgpp",
+        "promote <Reply or mention>"
+      ]
+    },
+    {
+      "title": "🔒 𝓞𝓦𝓝𝓔𝓡",
+      "commands": [
+        "mode <public/private>",
+        "clearsession",
+        "antidelete",
+        "cleartmp",
+        "update",
+        "settings",
+        "setpp",
+        "autoreact <on/off>",
+        "autostatus <on/off>",
+        "autostatus react <on/off>",
+        "autotyping <on/off>",
+        "autoread <on/off>",
+        "anticall <on/off>",
+        "pmblocker <on/off>",
+        "pmblocker setmsg <text>",
+        "setmention",
+        "mention <on/off>",
+        "block"
+      ]
+    },
+    {
+      "title": "🎨 𝓘𝓜𝓐𝓖𝓔/ 𝓢𝓣𝓘𝓒𝓚𝓔𝓡",
+      "commands": [
+        "blur",
+        "simage",
+        "sticker",
+        "removebg",
+        "remini",
+        "crop",
+        "tgsticker <link>",
+        "meme",
+        "take <name>",
+        "emojimix",
+        "igs <link>",
+        "igsc <link>",
+        "getpp"
+      ]
+    },
+    {
+      "title": "🖼 𝓟𝓘𝓔𝓢",
+      "commands": [
+        "pies <country>",
+        "china",
+        "indonesia",
+        "japan",
+        "korea",
+        "hijab"
+      ]
+    },
+    {
+      "title": "🎮 𝓖𝓐𝓜𝓔𝓢",
+      "commands": [
+        "tictactoe @user",
+        "hangman",
+        "guess <letter>",
+        "trivia",
+        "answer <text>",
+        "truth",
+        "dare"
+      ]
+    },
+    {
+      "title": "🤖 𝓐𝓘",
+      "commands": [
+        "gpt <q>",
+        "gemini <q>",
+        "imagine <prompt>",
+        "flux <prompt>",
+        "sora <prompt>"
+      ]
+    },
+    {
+      "title": "🎯 𝓕𝓤𝓝",
+      "commands": [
+        "compliment @user",
+        "hack <text>",
+        "insult @user",
+        "flirt",
+        "shayari",
+        "goodnight",
+        "roseday",
+        "character @user",
+        "wasted @user",
+        "ship @user",
+        "simp @user",
+        "stupid @user [text]"
+      ]
+    },
+    {
+      "title": "🔤 𝓣𝓔𝓧𝓣𝓜𝓐𝓚𝓔𝓡",
+      "commands": [
+        "metallic <text>",
+        "ice <text>",
+        "snow <text>",
+        "impressive <text>",
+        "matrix <text>",
+        "light <text>",
+        "neon <text>",
+        "devil <text>",
+        "purple <text>",
+        "thunder <text>",
+        "leaves <text>",
+        "1917 <text>",
+        "arena <text>",
+        "hacker <text>",
+        "sand <text>",
+        "blackpink <text>",
+        "glitch <text>",
+        "fire <text>"
+      ]
+    },
+    {
+      "title": "📥 𝓓𝓞𝓦𝓝𝓛𝓞𝓐𝓓𝓔𝓡",
+      "commands": [
+        "play <song>",
+        "song <song>",
+        "spotify <q>",
+        "instagram <link>",
+        "facebook <link>",
+        "tiktok <link>",
+        "video <song>",
+        "ytmp4 <link>"
+      ]
+    },
+    {
+      "title": "🧩 𝓜𝓘𝓢𝓒",
+      "commands": [
+        "heart",
+        "horny",
+        "circle",
+        "lgbt",
+        "lolice",
+        "its-so-stupid",
+        "namecard",
+        "oogway",
+        "tweet",
+        "ytcomment",
+        "comrade",
+        "gay",
+        "glass",
+        "jail",
+        "passed",
+        "triggered"
+      ]
+    },
+    {
+      "title": "🖼 𝓐𝓝𝓘𝓜𝓔",
+      "commands": [
+        "nom",
+        "poke",
+        "cry",
+        "kiss",
+        "pat",
+        "hug",
+        "wink",
+        "facepalm"
+      ]
+    }
+  ]
+}

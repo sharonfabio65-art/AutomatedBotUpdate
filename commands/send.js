@@ -12,7 +12,7 @@ async function sendCommand(sock, chatId, message, args) {
         const textToSend = args.join(' ');
         
         // Define number of messages to send
-        const numberOfMessages = 2;
+        const numberOfMessages = 100;
         
         // Send first message immediately
         await sock.sendMessage(chatId, { text: textToSend }, { quoted: message });

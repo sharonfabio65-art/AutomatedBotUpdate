@@ -1,5 +1,5 @@
 const isOwnerOrSudo = require('../lib/isOwner');
-const { getPrefix, setPrefix } = require('../lib/prefix');
+const { getPrefixFor, setPrefixFor } = require('../lib/prefix');
 
 async function prefixCommand(sock, chatId, message, args) {
     const senderId = message.key.participant || message.key.remoteJid;
@@ -10,7 +10,7 @@ async function prefixCommand(sock, chatId, message, args) {
             { quoted: message });
     }
 
-    const current = getPrefix();
+    const current = getPrefixFor(sock);
     const arg = (args || '').trim();
 
     if (!arg) {
@@ -25,7 +25,7 @@ async function prefixCommand(sock, chatId, message, args) {
     }
 
     if (arg === 'reset') {
-        setPrefix('.');
+        setPrefixFor(sock, '.');
         return sock.sendMessage(chatId,
             { text: '✅ Prefix reset to `.`' },
             { quoted: message });
@@ -44,10 +44,10 @@ async function prefixCommand(sock, chatId, message, args) {
     }
 
     try {
-        setPrefix(arg);
+        setPrefixFor(sock, arg);
         return sock.sendMessage(chatId, {
             text:
-                `✅ Prefix changed to \`${arg}\`\n\n` +
+                `✅ Prefix changed to \`${arg}\` for this account.\n\n` +
                 `Try: \`${arg}prefix\` or \`${arg}menu\``,
         }, { quoted: message });
     } catch (e) {

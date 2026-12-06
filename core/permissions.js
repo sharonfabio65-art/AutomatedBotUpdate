@@ -1,32 +1,18 @@
-const { isSudo } = require('../lib/index');
+const isOwnerOrSudoFn = require('../lib/isOwner');
 
 async function checkPermissions(cmd, ctx) {
-    const { sock, chatId, message, isGroup, senderIsSudo, senderIsOwnerOrSudo, senderId } = ctx;
+    const { sock, chatId, message, isGroup, senderIsOwnerOrSudo, senderId } = ctx;
 
-    // Fresh sudo check — passes message so isSudo can inspect all JID forms
-    let freshSudo = false;
+    // Fresh owner check — handles LIDs
+    let freshOwner = false;
     try {
         const id = senderId || message?.key?.participant || message?.key?.remoteJid;
-        if (id) freshSudo = await isSudo(id, message);
+        if (id) freshOwner = await isOwnerOrSudoFn(id, sock, chatId);
     } catch (e) {
-        console.error('[perm] sudo check failed:', e?.message);
+        console.error('[perm] owner check failed:', e?.message);
     }
 
-    const isAuthorized =
-        message.key.fromMe ||
-        senderIsOwnerOrSudo ||
-        senderIsSudo ||
-        freshSudo;
-
-    const debugDeny = (reason) => {
-        console.log('[perm-debug] DENIED:', {
-            cmd: cmd.name, reason, senderId,
-            fromMe: message.key.fromMe,
-            ctxSudo: senderIsSudo,
-            freshSudo,
-            ownerOrSudo: senderIsOwnerOrSudo,
-        });
-    };
+    const isAuthorized = message.key.fromMe || senderIsOwnerOrSudo || freshOwner;
 
     if (cmd.groupOnly && !isGroup) {
         return { allowed: false, reply: cmd.groupOnlyMessage || 'This command can only be used in groups.' };
@@ -34,15 +20,14 @@ async function checkPermissions(cmd, ctx) {
 
     if (cmd.privateChatOwnerOnly && !isGroup) {
         if (!isAuthorized) {
-            debugDeny('privateChatOwnerOnly');
-            return { allowed: false, reply: cmd.privateChatOwnerOnlyMessage || `Only owner/sudo can use .${cmd.name} in private chat.` };
+            return { allowed: false, reply: cmd.privateChatOwnerOnlyMessage || `Only owner can use .${cmd.name} in private chat.` };
         }
     }
 
     if (cmd.ownerOnly) {
         if (!isAuthorized) {
-            debugDeny('ownerOnly');
-            return { allowed: false, reply: cmd.ownerOnlyMessage || '❌ This command is only available for the owner or sudo!' };
+            console.log('[perm-denied] ownerOnly:', { cmd: cmd.name, senderId, fromMe: message.key.fromMe, ctxOwner: senderIsOwnerOrSudo, freshOwner });
+            return { allowed: false, reply: cmd.ownerOnlyMessage || '❌ This command is only available for the bot owner!' };
         }
     }
 
@@ -55,7 +40,6 @@ async function checkPermissions(cmd, ctx) {
             return { allowed: false, reply: cmd.botAdminRequiredMessage || 'Please make the bot an admin to use admin commands.' };
         }
         if (cmd.adminOnly && !isSenderAdmin && !isAuthorized) {
-            debugDeny('adminOnly');
             return { allowed: false, reply: cmd.adminOnlyMessage || 'Sorry, only group admins can use this command.' };
         }
     }

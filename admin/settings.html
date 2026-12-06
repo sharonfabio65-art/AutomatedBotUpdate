@@ -5,52 +5,469 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>𝐍𝐎𝐃𝐄 𝐌𝐃 V3 · Admin Settings</title>
   <style>
-    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26334d;--text:#edf2ff;--muted:#9aa8c2;--accent:#6ee7b7}
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26334d;--text:#edf2ff;--muted:#9aa8c2;--accent:#6ee7b7;--red:#fb7185}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,sans-serif}
-    header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px max(22px,calc((100% - 900px)/2));background:#10182a;border-bottom:1px solid var(--line)}
+    
+    header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px max(22px,calc((100% - 900px)/2));background:#10182a;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:100;box-shadow:0 4px 15px rgba(0,0,0,0.3)}
     .brand{font-weight:850;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-weight:500;letter-spacing:0}
-    a,button{font:inherit}a,button{padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:#172239;color:var(--text);text-decoration:none;cursor:pointer}
-    main{max-width:900px;margin:30px auto;padding:0 22px}h1{margin:0;font-size:27px}p{color:var(--muted)}
+    
+    a,button{font:inherit;transition:0.2s}a,button{padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:#172239;color:var(--text);text-decoration:none;cursor:pointer}
+    a:hover,button:hover{background:#1f2c47}
+    
+    main{max-width:900px;margin:30px auto;padding:0 22px 100px}h1{margin:0;font-size:27px}p{color:var(--muted)}
     .panel{margin-top:20px;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
-    h2{font-size:17px;margin:0 0 8px}.field{margin:17px 0}label{display:block;font-weight:650;margin-bottom:7px}input{width:100%;max-width:480px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#0b1222;color:var(--text);font:inherit}
+    h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .field{margin:17px 0}label{display:block;font-weight:650;margin-bottom:7px}
+    
+    input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#0b1222;color:var(--text);font:inherit;transition:0.2s}
+    input:focus,select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(110,231,183,0.1)}
+    
     .help{font-size:12px;color:var(--muted);margin-top:6px}.warning{padding:12px;border:1px solid #755b2a;background:#302717;border-radius:9px;color:#fde68a}
-    .status{min-height:22px;color:var(--accent);margin-top:12px}
+    
+    /* Search Bar */
+    .search-container{background:var(--bg);padding:15px 0;position:sticky;top:76px;z-index:90;border-bottom:1px solid var(--line);margin-bottom:20px}
+    .search-input{width:100%;padding:14px 18px;border-radius:10px;background:#0b1222;border:1px solid var(--line);font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,0.2)}
+    .search-input::placeholder{color:var(--muted)}
+    
+    /* Menu Editor Styles */
+    .row{display:flex;gap:10px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+    .row label{flex:0 0 120px;color:var(--muted);font-size:13px;margin:0}
+    .row input, .row select{flex:1;min-width:0}
+    
+    .btn{padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:#1b2942;color:var(--text);cursor:pointer;font:inherit;text-decoration:none;display:inline-block;text-align:center}
+    .btn:disabled{opacity:0.6;cursor:not-allowed}
+    .btn.good{border-color:#25634f;color:#a7f3d0;background:#123b32}
+    .btn.good:hover{background:#1a5c4a}
+    .btn.danger{border-color:#713344;color:#fecdd3;background:#3c1a23}
+    .btn.danger:hover{background:#5a2734}
+    
+    .cat{background:#0f172a;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;transition:0.3s}
+    
+    .cat-header{display:flex;gap:10px;align-items:center;margin-bottom:12px;background:#0b1222;padding:8px 12px;border-radius:8px;border:1px solid var(--line)}
+    .cat-title-text{font-size:15px;font-weight:bold;flex:1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cat-title-input{font-size:15px;font-weight:bold;flex:1;background:transparent !important;border:none !important;box-shadow:none !important;padding:0 !important;color:var(--accent)}
+    
+    .btn-icon{background:none;border:none;font-size:18px;cursor:pointer;padding:5px;border-radius:5px}
+    .btn-icon:hover{background:rgba(255,255,255,0.1)}
+    
+    .cmd-list{margin:10px 0;max-height:300px;overflow-y:auto;padding-right:5px;border-bottom:1px solid var(--line);padding-bottom:15px;margin-bottom:15px}
+    .cmd-row{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#0b1222;border-radius:8px;margin-bottom:8px;border:1px solid transparent}
+    .cmd-row:focus-within{border-color:var(--line)}
+    .cmd-row input{background:transparent;border:none;padding:0;flex:1;font-size:13px;box-shadow:none}
+    .cmd-row input:focus{box-shadow:none}
+    .cmd-row button{background:none;border:none;color:#fda4af;cursor:pointer;font-size:20px;line-height:1;padding:0 5px}
+    .cmd-row button:hover{color:#fb7185}
+    
+    #imagePreview{max-width:120px;border-radius:8px;border:1px solid var(--line);display:none;margin-top:8px}
+    .hidden{display:none !important}
+
+    /* Mobile Optimization */
+    @media(max-width:600px){
+      header{padding:15px;flex-direction:column;align-items:flex-start}
+      .search-container{top:110px;padding:10px 0}
+      main{padding:0 15px 100px}
+      .row{flex-direction:column;align-items:stretch;margin-bottom:15px}
+      .row label{flex:none;margin-bottom:-5px;font-size:12px}
+      .cat{padding:12px}
+      .cat-header{flex-direction:column;align-items:stretch}
+      .cat-title-input{font-size:16px !important;padding:5px !important;background:#0b1222 !important;border:1px solid var(--line) !important;border-radius:8px !important}
+      .cat-header .btn-icon{align-self:flex-end}
+    }
+
+    /* Custom Modal & Toast */
+    .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1000}
+    .modal-overlay.active{display:flex}
+    .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;max-width:400px;width:90%;box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+    .modal h3{margin:0 0 10px;font-size:18px}
+    .modal p{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.4}
+    .modal-actions{display:flex;justify-content:flex-end;gap:10px}
+    
+    #toast-container{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:1100}
+    .toast{background:#123b32;color:#86efac;padding:12px 20px;border-radius:8px;border:1px solid #25634f;box-shadow:0 4px 12px rgba(0,0,0,0.3);transform:translateX(100%);opacity:0;transition:all 0.3s ease}
+    .toast.show{transform:translateX(0);opacity:1}
+    .toast.error{background:#48202b;color:#fda4af;border-color:#713344}
   </style>
 </head>
 <body>
-<header><div class="brand">𝐍𝐎𝐃𝐄 𝐌𝐃 V3<small>Administrator console</small></div><nav><a href="/admin/dashboard">Dashboard</a><button id="settingsLogout" type="button">Log out</button></nav></header>
+<header>
+  <div class="brand">𝐍𝐎𝐃𝐄 𝐌𝐃 V3<small>Administrator console</small></div>
+  <nav style="display:flex;gap:8px">
+    <a href="/admin/dashboard">Dashboard</a>
+    <button id="settingsLogout" type="button">Log out</button>
+  </nav>
+</header>
 <main>
   <h1>Admin settings</h1>
-  <p>Settings page for administrator preferences. These controls are local to this page until a matching server-side settings API is added.</p>
+  <p>Manage bot appearance, menu commands, and preferences.</p>
+
+  <!-- BOT INFO & APPEARANCE -->
+  <section class="panel">
+    <h2>Bot Appearance</h2>
+    <div class="row"><label>Menu Title</label><input id="title" placeholder="〔 🤖 𝐍𝐎𝐃𝐄 𝐌𝐃 BOT 〕"></div>
+    <div class="row"><label>Bot Name</label><input id="botName"></div>
+    <div class="row"><label>Version</label><input id="version"></div>
+    <div class="row"><label>Owner Name</label><input id="owner"></div>
+    <div class="row"><label>Channel Link</label><input id="channelLink"></div>
+    
+    <div class="row" style="margin-top:16px">
+      <label>Menu Image</label>
+      <select id="imageSelect"></select>
+      <img id="imagePreview" alt="Preview">
+    </div>
+    <div class="row">
+      <label>Upload New</label>
+      <input type="file" id="imageUpload" accept="image/*" style="padding:8px">
+      <button class="btn" id="uploadBtn">Upload</button>
+    </div>
+  </section>
+
+  <!-- COMMAND CATEGORIES -->
+  <section class="panel" style="padding-bottom:10px">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px">
+      <h2>Command Categories</h2>
+      <button class="btn good" id="saveAllBtn" style="padding:10px 20px; font-weight:bold">💾 Save Current State (All)</button>
+    </div>
+    
+    <div class="search-container">
+      <input type="text" id="searchFilter" class="search-input" placeholder="🔍 Search categories or commands...">
+    </div>
+
+    <p style="font-size:12px;margin-bottom:12px;margin-top:-10px">Do not include the prefix (like <code>.</code> or <code>#</code>) in the commands.</p>
+    
+    <div id="categories"></div>
+    
+    <div class="row" style="margin-top:16px; padding-bottom:20px">
+      <input id="newCatTitle" placeholder="New category title (e.g. 🎮 GAMES)">
+      <button class="btn good" id="addCatBtn">+ Add Category</button>
+    </div>
+  </section>
+
+  <!-- DASHBOARD PREFERENCES -->
   <section class="panel">
     <h2>Dashboard preferences</h2>
-    <div class="field"><label for="refreshRate">Dashboard refresh interval (seconds)</label><input id="refreshRate" type="number" min="5" max="300" value="10"><div class="help">This is a display preference only. It does not change the WhatsApp reconnect schedule.</div></div>
+    <div class="field"><label for="refreshRate">Dashboard refresh interval (seconds)</label><input id="refreshRate" type="number" min="5" max="300" value="10"><div class="help">This is a display preference only.</div></div>
     <div class="field"><label for="displayName">Administrator display label</label><input id="displayName" maxlength="40" placeholder="Administrator"></div>
     <button id="saveBtn" type="button">Save preferences on this device</button>
-    <div class="status" id="status" role="status"></div>
-  </section>
-  <section class="panel">
-    <h2>Security reminder</h2>
-    <div class="warning">Do not place API keys, WhatsApp authentication files, database passwords, or administrator secrets in this HTML file. Keep secrets in your server environment and never publish your .env file.</div>
   </section>
 </main>
+
+<!-- Custom Confirm Modal -->
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm</h3>
+    <p id="modalDesc">Are you sure?</p>
+    <div class="modal-actions">
+      <button class="btn" id="modalCancel">Cancel</button>
+      <button class="btn danger" id="modalConfirm">Confirm</button>
+    </div>
+  </div>
+</div>
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
 <script>
-  document.getElementById('settingsLogout').addEventListener('click',async()=>{try{await fetch('/admin/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});}finally{location.href='/admin';}});
-  const refreshRate=document.getElementById('refreshRate');
-  const displayName=document.getElementById('displayName');
-  try {
-    refreshRate.value=localStorage.getItem('𝐍𝐎𝐃𝐄 𝐌𝐃AdminRefreshRate')||'10';
-    displayName.value=localStorage.getItem('𝐍𝐎𝐃𝐄 𝐌𝐃AdminDisplayName')||'';
-  } catch (_) {}
-  document.getElementById('saveBtn').addEventListener('click',()=>{
+  const $ = id => document.getElementById(id);
+  
+  // --- Global UI Helpers ---
+  function showToast(msg, isError = false) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (isError ? ' error' : '');
+    t.textContent = msg;
+    $('toast-container').appendChild(t);
+    setTimeout(() => t.classList.add('show'), 10);
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
+  }
+
+  let confirmCallback = null;
+  function showConfirm(title, desc, callback) {
+    $('modalTitle').textContent = title;
+    $('modalDesc').textContent = desc;
+    $('modalOverlay').classList.add('active');
+    confirmCallback = callback;
+  }
+  $('modalCancel').onclick = () => { $('modalOverlay').classList.remove('active'); confirmCallback = null; };
+  $('modalConfirm').onclick = () => { 
+    $('modalOverlay').classList.remove('active'); 
+    if(confirmCallback) confirmCallback(); 
+    confirmCallback = null; 
+  };
+
+  // --- Settings Logic ---
+  $('settingsLogout').addEventListener('click',async()=>{try{await fetch('/admin/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});}finally{location.href='/admin';}});
+  const refreshRate=$('refreshRate'), displayName=$('displayName');
+  try { refreshRate.value=localStorage.getItem('NodeMdAdminRefreshRate')||'10'; displayName.value=localStorage.getItem('NodeMdAdminDisplayName')||''; } catch (_) {}
+  
+  $('saveBtn').addEventListener('click',()=>{
     const n=Number(refreshRate.value);
-    if(!Number.isInteger(n)||n<5||n>300){document.getElementById('status').textContent='Choose a refresh interval from 5 to 300 seconds.';return;}
-    try {
-      localStorage.setItem('𝐍𝐎𝐃𝐄 𝐌𝐃AdminRefreshRate',String(n));
-      localStorage.setItem('𝐍𝐎𝐃𝐄 𝐌𝐃AdminDisplayName',displayName.value.trim());
-      document.getElementById('status').textContent='Preferences saved in this browser.';
-    } catch (_) { document.getElementById('status').textContent='Browser storage is unavailable.'; }
+    if(!Number.isInteger(n)||n<5||n>300){ showToast('Choose a refresh interval from 5 to 300 seconds.', true); return; }
+    try { localStorage.setItem('NodeMdAdminRefreshRate',String(n)); localStorage.setItem('NodeMdAdminDisplayName',displayName.value.trim()); showToast('Preferences saved!'); } catch (_) { showToast('Browser storage is unavailable.', true); }
   });
+
+  // --- Menu Editor Logic ---
+  let cfg = { categories: [] };
+  let assets = [];
+  let editingCategories = new Set(); // Tracks which categories are currently editable
+
+  async function api(url, opts={}) {
+    const r = await fetch(url, { credentials:'same-origin', ...opts, headers:{'Content-Type':'application/json', ...(opts.headers||{})} });
+    const d = await r.json().catch(()=>({}));
+    if (r.status===401) { location.href='/admin'; throw new Error('Session expired'); }
+    if (!r.ok) throw new Error(d.error||`HTTP ${r.status}`);
+    return d;
+  }
+
+  async function loadMenu() {
+    try {
+      const [m, a] = await Promise.all([api('/admin/api/menu'), api('/admin/api/assets')]);
+      cfg = m.menu || {};
+      if (!cfg.categories) cfg.categories = [];
+      assets = a.files || [];
+      editingCategories.clear();
+      renderMenu();
+    } catch (e) { showToast(e.message, true); }
+  }
+
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+  function renderMenu() {
+    $('title').value = cfg.title || '';
+    $('botName').value = cfg.botName || '';
+    $('version').value = cfg.version || '';
+    $('owner').value = cfg.owner || '';
+    $('channelLink').value = cfg.channelLink || '';
+
+    const sel = $('imageSelect');
+    sel.innerHTML = assets.map(f => `<option value="${f}" ${f===cfg.image?'selected':''}>${f}</option>`).join('');
+    if (cfg.image && !assets.includes(cfg.image)) sel.innerHTML += `<option value="${cfg.image}" selected>${cfg.image} (missing)</option>`;
+
+    const prev = $('imagePreview');
+    if (cfg.image) { prev.src = '/assets/' + encodeURIComponent(cfg.image); prev.style.display='block'; }
+    else prev.style.display='none';
+
+    const cont = $('categories');
+    cont.innerHTML = '';
+    
+    cfg.categories.forEach((cat, ci) => {
+      const isEditing = editingCategories.has(ci);
+      
+      // Render Header (Read-only vs Editable)
+      const headerHtml = isEditing 
+        ? `<input data-cat-title="${ci}" class="cat-title-input" value="${esc(cat.title||'')}" placeholder="Category Name">
+           <button class="btn-icon" data-save-title="${ci}" title="Save Category Title">💾</button>`
+        : `<span class="cat-title-text">${esc(cat.title||'Untitled Category')}</span>
+           <button class="btn-icon" data-edit-title="${ci}" title="Edit Category Title">✏️</button>`;
+
+      const card = document.createElement('div');
+      card.className = 'cat';
+      card.innerHTML = `
+        <div class="cat-header">
+          ${headerHtml}
+          <button class="btn danger" data-del-cat="${ci}" title="Delete entire category" style="margin-left:10px">Delete</button>
+        </div>
+        <div data-cmd-list="${ci}" class="cmd-list"></div>
+        <div class="row" style="margin-top:8px">
+          <input data-new-cmd="${ci}" placeholder="New command (e.g. vv)">
+          <button class="btn" data-add-cmd="${ci}">+ Add</button>
+        </div>
+        <div style="text-align:right;margin-top:15px">
+           <button class="btn good" data-save-cat="${ci}" style="width:100%">💾 Save Category</button>
+        </div>`;
+      cont.appendChild(card);
+
+      const list = card.querySelector('[data-cmd-list]');
+      (cat.commands||[]).forEach((cmd, mi) => {
+        const row = document.createElement('div');
+        row.className = 'cmd-row';
+        row.innerHTML = `<input data-cmd="${ci}-${mi}" value="${esc(String(cmd))}"><button data-del-cmd="${ci}-${mi}" title="Remove">×</button>`;
+        list.appendChild(row);
+      });
+    });
+
+    // Re-bind events
+    
+    // 1. Edit Title Click
+    cont.querySelectorAll('[data-edit-title]').forEach(b => b.onclick = () => {
+      const ci = +b.dataset.editTitle;
+      editingCategories.add(ci);
+      renderMenu();
+      // Auto focus the input
+      setTimeout(() => {
+        const inp = cont.querySelector(`[data-cat-title="${ci}"]`);
+        if (inp) inp.focus();
+      }, 50);
+    });
+
+    // 2. Save Title Click
+    cont.querySelectorAll('[data-save-title]').forEach(b => b.onclick = async (e) => {
+      const ci = +b.dataset.saveTitle;
+      const btn = e.target;
+      btn.disabled = true; btn.textContent = '...';
+      
+      editingCategories.delete(ci);
+      await saveMenu(); // Save the whole config to API
+      renderMenu();
+    });
+
+    // 3. Title Input Change (sync local state)
+    cont.querySelectorAll('[data-cat-title]').forEach(inp => inp.oninput = () => { 
+      cfg.categories[+inp.dataset.catTitle].title = inp.value; 
+    });
+
+    // 4. Delete Category
+    cont.querySelectorAll('[data-del-cat]').forEach(b => b.onclick = () => {
+      showConfirm('Delete Category', 'Are you sure you want to delete this entire category and all its commands?', () => {
+        cfg.categories.splice(+b.dataset.delCat,1); 
+        editingCategories.clear();
+        renderMenu(); 
+      });
+    });
+    
+    // 5. Command Inputs Change
+    cont.querySelectorAll('[data-cmd]').forEach(inp => inp.oninput = () => {
+      const [ci,mi] = inp.dataset.cmd.split('-').map(Number);
+      cfg.categories[ci].commands[mi] = inp.value;
+    });
+    
+    // 6. Delete Command
+    cont.querySelectorAll('[data-del-cmd]').forEach(b => b.onclick = () => {
+      const [ci,mi] = b.dataset.delCmd.split('-').map(Number);
+      cfg.categories[ci].commands.splice(mi,1);
+      renderMenu();
+    });
+    
+    // 7. Add Command
+    cont.querySelectorAll('[data-add-cmd]').forEach(b => b.onclick = () => {
+      const ci = +b.dataset.addCmd;
+      const inp = cont.querySelector(`[data-new-cmd="${ci}"]`);
+      const v = (inp.value||'').trim();
+      if (!v) return;
+      if (!cfg.categories[ci].commands) cfg.categories[ci].commands = [];
+      cfg.categories[ci].commands.push(v);
+      renderMenu();
+    });
+
+    // 8. Per-Category Save Button
+    cont.querySelectorAll('[data-save-cat]').forEach(b => b.onclick = async (e) => {
+      const btn = e.target;
+      btn.disabled = true; btn.textContent = 'Saving...';
+      editingCategories.delete(+b.dataset.saveCat);
+      await saveMenu();
+      renderMenu();
+    });
+
+    applySearch();
+  }
+
+  function collectMenu() {
+    cfg.title = $('title').value.trim();
+    cfg.botName = $('botName').value.trim();
+    cfg.version = $('version').value.trim();
+    cfg.owner = $('owner').value.trim();
+    cfg.channelLink = $('channelLink').value.trim();
+    cfg.image = $('imageSelect').value;
+  }
+
+  async function saveMenu() {
+    try {
+      collectMenu();
+      await api('/admin/api/menu', { method:'POST', body: JSON.stringify(cfg) });
+      showToast('✅ Menu saved successfully!');
+    } catch (e) { 
+      showToast(e.message, true); 
+    }
+  }
+
+  // --- Search Filter Logic ---
+  function applySearch() {
+    const term = $('searchFilter').value.toLowerCase().trim();
+    const cards = $('categories').children;
+
+    Array.from(cards).forEach(card => {
+      // Get title whether it's in an input or a span
+      const titleEl = card.querySelector('.cat-title-text') || card.querySelector('.cat-title-input');
+      const catTitle = titleEl ? titleEl.value !== undefined ? titleEl.value.toLowerCase() : titleEl.textContent.toLowerCase() : '';
+      
+      let catMatches = catTitle.includes(term);
+      let cmdMatchesCount = 0;
+      
+      const rows = card.querySelectorAll('.cmd-row');
+      rows.forEach(row => {
+        const cmdInput = row.querySelector('input');
+        const cmdValue = cmdInput ? cmdInput.value.toLowerCase() : '';
+        
+        if (cmdValue.includes(term)) {
+          cmdMatchesCount++;
+          row.classList.remove('hidden');
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+
+      if (catMatches || (term === '' && cmdMatchesCount === 0)) {
+        card.classList.remove('hidden');
+        if (term === '') rows.forEach(r => r.classList.remove('hidden'));
+      } else if (cmdMatchesCount > 0) {
+        card.classList.remove('hidden');
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+  }
+
+  $('searchFilter').addEventListener('input', applySearch);
+
+  // --- Main Actions ---
+  
+  // Top Save All Button
+  $('saveAllBtn').onclick = async (e) => {
+    const btn = e.target;
+    btn.disabled = true; btn.textContent = 'Saving All...';
+    editingCategories.clear(); // Lock all inputs on save
+    await saveMenu();
+    renderMenu();
+    btn.disabled = false; btn.textContent = '💾 Save Current State (All)';
+  };
+
+  // Add New Category
+  $('addCatBtn').onclick = () => {
+    const t = $('newCatTitle').value.trim();
+    if (!t) return showToast('Enter a category title first.', true);
+    cfg.categories.push({ title: t, commands: [] });
+    $('newCatTitle').value = '';
+    renderMenu();
+  };
+
+  // Image Upload Logic
+  $('imageSelect').onchange = () => {
+    const v = $('imageSelect').value;
+    const prev = $('imagePreview');
+    if (v) { prev.src = '/assets/' + encodeURIComponent(v); prev.style.display='block'; }
+    else prev.style.display='none';
+  };
+
+  $('uploadBtn').onclick = async () => {
+    const f = $('imageUpload').files[0];
+    if (!f) return showToast('Choose a file first.', true);
+    
+    const btn = $('uploadBtn');
+    btn.disabled = true; btn.textContent = 'Uploading...';
+    
+    try {
+      const base64 = await new Promise((res, rej) => {
+        const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f);
+      });
+      const result = await api('/admin/api/menu/upload-image', { method:'POST', body: JSON.stringify({ filename: f.name, base64 }) });
+      showToast('✅ Image uploaded successfully!');
+      cfg.image = result.filename;
+      await loadMenu();
+    } catch (e) { 
+      showToast(e.message, true); 
+    } finally {
+      btn.disabled = false; btn.textContent = 'Upload';
+    }
+  };
+
+  loadMenu();
 </script>
 </body>
 </html>

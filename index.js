@@ -63,6 +63,9 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// ✅ NEW: Serve assets folder for Menu Editor image preview
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
+
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
@@ -1104,7 +1107,6 @@ app.post('/admin/api/accounts/:phone/:action', requireAdmin, async (req, res) =>
         }
         if (action === 'cleanup') {
             const account = sessionManager.get(phone)
-            // ... rest unchanged
             if (!account) return res.status(404).json({ error: 'This account is not active in the current process.' })
             const before = account.store?.getStats?.() || null
             account.store?.clearData?.()
@@ -1149,6 +1151,65 @@ app.get('/admin/api/activity', requireAdmin, (req, res) => {
         res.json({ success: true, activity: lines })
     } catch (_) { res.json({ success: true, activity: [] }) }
 })
+
+// ✅ NEW: MENU EDITOR API ROUTES
+app.get('/admin/api/menu', requireAdmin, (req, res) => {
+    try {
+        const p = path.join(__dirname, 'data', 'menuConfig.json');
+        const menu = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
+        res.json({ success: true, menu });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/admin/api/menu', requireAdmin, (req, res) => {
+    try {
+        const p = path.join(__dirname, 'data', 'menuConfig.json');
+        fs.mkdirSync(path.dirname(p), { recursive: true });
+        fs.writeFileSync(p, JSON.stringify(req.body, null, 2));
+        logAdminAction('menu_update', null, 'Menu config updated');
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/admin/api/assets', requireAdmin, (req, res) => {
+    try {
+        const dir = path.join(__dirname, 'assets');
+        const files = fs.existsSync(dir)
+            ? fs.readdirSync(dir).filter(f => /\.(jpg|jpeg|png|webp|gif)$/i.test(f))
+            : [];
+        res.json({ success: true, files });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/admin/api/menu/upload-image', requireAdmin, (req, res) => {
+    try {
+        const { filename, base64 } = req.body || {};
+        if (!filename || !base64) return res.status(400).json({ error: 'filename and base64 required' });
+        const safe = String(filename).replace(/[^a-zA-Z0-9._-]/g, '_');
+        const dir = path.join(__dirname, 'assets');
+        fs.mkdirSync(dir, { recursive: true });
+        const buf = Buffer.from(String(base64).replace(/^data:image\/\w+;base64,/, ''), 'base64');
+        fs.writeFileSync(path.join(dir, safe), buf);
+        res.json({ success: true, filename: safe });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// ========== END MENU EDITOR API ==========
+
+// ========== COMMANDS LIST API ==========
+app.get('/admin/api/commands', requireAdmin, (req, res) => {
+    try {
+        const cmdDir = path.join(__dirname, 'commands');
+        if (!fs.existsSync(cmdDir)) return res.json({ success: true, commands: [] });
+        
+        const files = fs.readdirSync(cmdDir)
+            .filter(f => f.endsWith('.js'))
+            .sort((a, b) => a.localeCompare(b)); // Alphabetical sort
+            
+        res.json({ success: true, commands: files });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// =======================================
+
 // ========== END ADMIN PANEL ==========
 
 // Memory optimization
@@ -1501,7 +1562,7 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
             }
         })
 
-  // Anticall handler
+        // Anticall handler
         XeonBotInc.ev.on('call', async (calls) => {
             try {
                 const { handleCall } = require('./commands/anticall');

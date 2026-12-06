@@ -5,61 +5,253 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>𝐍𝐎𝐃𝐄 𝐌𝐃 V3 · Dashboard</title>
   <style>
-    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26334d;--text:#edf2ff;--muted:#9aa8c2;--accent:#6ee7b7;--red:#fb7185;--amber:#fbbf24}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,sans-serif}
-    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(22px,calc((100% - 1180px)/2));border-bottom:1px solid var(--line);background:#10182a}
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26334d;--text:#edf2ff;--muted:#9aa8c2;--accent:#6ee7b7;--red:#fb7185;--blue:#60a5fa}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,sans-serif}
+    
+    /* Header */
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(22px,calc((100% - 1180px)/2));border-bottom:1px solid var(--line);background:#10182a;position:sticky;top:0;z-index:100;box-shadow:0 4px 15px rgba(0,0,0,0.3)}
     .brand{font-weight:850;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-weight:500;letter-spacing:0}
-    nav{display:flex;gap:10px;flex-wrap:wrap}a,button{font:inherit}nav a,nav button{padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:#172239;color:var(--text);text-decoration:none;cursor:pointer}
-    main{max-width:1180px;margin:28px auto;padding:0 22px}.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}h1{margin:0;font-size:27px}p.sub{margin:4px 0 0;color:var(--muted)}
-    .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
-    .metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:25px;margin-top:5px}
-    .panel{margin-top:16px}.panel-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}h2{font-size:17px;margin:0 0 12px}
-    .muted{color:var(--muted)}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-size:12px;font-weight:650}
-    .pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#24324b;color:#cbd5e1;font-size:12px}.pill.connected{background:#123b32;color:#86efac}.pill.disconnected{background:#48202b;color:#fda4af}
-    .actions{display:flex;gap:7px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#1b2942;color:var(--text);padding:7px 10px;border-radius:8px;cursor:pointer}.btn.danger{border-color:#713344;color:#fecdd3}.btn.good{border-color:#25634f;color:#a7f3d0}
-    input{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#0b1222;color:var(--text);font:inherit;max-width:320px;width:100%}
-    .row{display:flex;gap:9px;flex-wrap:wrap}.notice{margin-top:12px;color:var(--muted);font-size:12px}.empty{padding:20px;text-align:center;color:var(--muted)}#message{margin:12px 0;color:var(--accent);min-height:20px}
-    @media(max-width:700px){.metrics{grid-template-columns:1fr}.top{align-items:start}header{align-items:flex-start;flex-direction:column}}
+    nav{display:flex;gap:10px;flex-wrap:wrap}a,button{font:inherit;transition:0.2s}
+    nav a,nav button{padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:#172239;color:var(--text);text-decoration:none;cursor:pointer}
+    nav a:hover,nav button:hover{background:#1f2c47}
+    
+    /* Layout */
+    main{max-width:1180px;margin:28px auto;padding:0 22px 60px}
+    .top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+    h1{margin:0;font-size:27px}p.sub{margin:4px 0 0;color:var(--muted)}
+    
+    /* Metrics */
+    .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
+    .metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+    .metric::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent);border-radius:4px 0 0 4px}
+    .metric span{color:var(--muted);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+    .metric strong{display:block;font-size:26px;margin-top:8px;color:#fff}
+    
+    /* Panels & Tables */
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+    .panel-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+    h2{font-size:17px;margin:0}
+    
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#0f172a}
+    table{width:100%;border-collapse:collapse;min-width:680px}
+    th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(255,255,255,0.02)}
+    th{color:var(--muted);font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:0.5px}
+    
+    /* Pills & Badges */
+    .pill{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:20px;background:#24324b;color:#cbd5e1;font-size:12px;font-weight:600}
+    .pill::before{content:'';width:8px;height:8px;border-radius:50%;background:#cbd5e1}
+    .pill.connected{background:#123b32;color:#86efac}.pill.connected::before{background:#86efac}
+    .pill.disconnected{background:#48202b;color:#fda4af}.pill.disconnected::before{background:#fda4af}
+    
+    /* Buttons */
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{border:1px solid var(--line);background:#1b2942;color:var(--text);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .btn:hover{background:#243457;transform:translateY(-1px)}
+    .btn.danger{border-color:#713344;color:#fecdd3}.btn.danger:hover{background:#3c1a23}
+    .btn.good{border-color:#25634f;color:#a7f3d0}.btn.good:hover{background:#183d32}
+    
+    /* Inputs */
+    input{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#0b1222;color:var(--text);font:inherit;transition:0.2s}
+    input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(110,231,183,0.1)}
+    .search-box{max-width:320px;width:100%}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .row input{flex:1;min-width:200px}
+    
+    .notice{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.4}
+    .empty{padding:30px;text-align:center;color:var(--muted);font-style:italic}
+    
+    /* Mobile Optimization */
+    @media(max-width:700px){
+      .metrics{grid-template-columns:1fr}
+      .top{align-items:flex-start;flex-direction:column}
+      header{align-items:flex-start;flex-direction:column;padding:15px}
+      .panel{padding:15px}
+      .row{flex-direction:column;align-items:stretch}
+      .actions{flex-direction:column}
+      .btn{width:100%}
+    }
+
+    /* Custom Modal & Toast */
+    .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1000}
+    .modal-overlay.active{display:flex}
+    .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;max-width:400px;width:90%;box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+    .modal h3{margin:0 0 10px;font-size:18px}
+    .modal p{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.4}
+    .modal-actions{display:flex;justify-content:flex-end;gap:10px}
+    
+    #toast-container{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:1100}
+    .toast{background:#123b32;color:#86efac;padding:12px 20px;border-radius:8px;border:1px solid #25634f;box-shadow:0 4px 12px rgba(0,0,0,0.3);transform:translateX(100%);opacity:0;transition:all 0.3s ease;font-weight:600}
+    .toast.show{transform:translateX(0);opacity:1}
+    .toast.error{background:#48202b;color:#fda4af;border-color:#713344}
+
+    /* Command List Modal Specific */
+    .cmd-modal-content {display:flex; flex-direction:column; height:75vh; max-width:500px !important;}
+    .cmd-list {overflow-y:auto; flex:1; border:1px solid var(--line); border-radius:8px; background:#0b1222; margin-top:10px; padding-right:5px;}
+    .cmd-item {display:flex; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); align-items:center; transition:0.2s}
+    .cmd-item:hover {background:rgba(255,255,255,0.03)}
+    .cmd-item:last-child {border-bottom:none}
+    .cmd-idx {color:var(--muted); font-size:12px; width:25px; flex-shrink:0}
+    .cmd-icon {font-size:16px}
+    .cmd-name {font-family:monospace; font-size:14px; word-break:break-all; color:#a7f3d0}
+    /* Custom Scrollbar */
+    .cmd-list::-webkit-scrollbar {width:6px}
+    .cmd-list::-webkit-scrollbar-thumb {background:#26334d; border-radius:10px}
+    .cmd-list::-webkit-scrollbar-track {background:transparent}
   </style>
 </head>
 <body>
 <header>
   <div class="brand">𝐍𝐎𝐃𝐄 𝐌𝐃 V3<small>Administrator console</small></div>
-  <nav><a href="/admin/settings">Settings</a><button id="logoutBtn">Log out</button></nav>
+  <nav>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <button id="logoutBtn">Log out</button>
+  </nav>
 </header>
+
 <main>
-  <div class="top"><div><h1>Dashboard</h1><p class="sub">Monitor accounts and manage their sessions.</p></div><button class="btn" id="refreshBtn">Refresh</button></div>
-  <div class="metrics">
-    <div class="metric"><span>Active accounts</span><strong id="accountCount">—</strong></div>
-    <div class="metric"><span>Process memory (RSS)</span><strong id="rss">—</strong></div>
-    <div class="metric"><span>Heap used</span><strong id="heap">—</strong></div>
+  <div class="top">
+    <div>
+      <h1>Dashboard</h1>
+      <p class="sub">Monitor accounts and manage their sessions.</p>
+    </div>
+    <div style="display:flex; gap:10px">
+      <button class="btn" id="viewCommandsBtn" style="border-color:#25634f; color:#a7f3d0">📂 View Commands</button>
+      <button class="btn" id="refreshBtn">🔄 Refresh Data</button>
+    </div>
   </div>
-  <div id="message" role="status"></div>
+
+  <div class="metrics">
+    <div class="metric">
+      <span>👥 Active accounts</span>
+      <strong id="accountCount">—</strong>
+    </div>
+    <div class="metric">
+      <span>🧠 Process memory (RSS)</span>
+      <strong id="rss">—</strong>
+    </div>
+    <div class="metric">
+      <span>💾 Heap used</span>
+      <strong id="heap">—</strong>
+    </div>
+  </div>
+  
   <section class="panel">
-    <div class="panel-head"><h2>WhatsApp accounts</h2><input id="accountSearch" type="search" placeholder="Search phone numbers" aria-label="Search phone numbers"><span class="muted" id="updated">Not loaded yet</span></div>
-    <div class="table-wrap"><table><thead><tr><th>Phone number</th><th>Status</th><th>Actions</th></tr></thead><tbody id="accountsBody"><tr><td colspan="3" class="empty">Loading accounts…</td></tr></tbody></table></div>
-    <div class="notice">Cleanup clears disposable account store/cache data only when the server endpoint is implemented to preserve authentication. Terminate disconnects the selected session. StartBot sends <code>.startbot</code> to the bot's own number.</div>
+    <div class="panel-head">
+      <h2>WhatsApp Accounts</h2>
+      <input id="accountSearch" type="search" class="search-box" placeholder="🔍 Search phone numbers..." aria-label="Search phone numbers">
+      <span class="muted" id="updated" style="font-size:12px">Not loaded yet</span>
+    </div>
+    
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Phone number</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="accountsBody">
+          <tr><td colspan="3" class="empty">Loading accounts…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="notice">
+      <strong>Cleanup</strong> clears disposable data. <strong>Terminate</strong> disconnects the session. <strong>StartBot</strong> sends the startup command.
+    </div>
   </section>
+  
   <section class="panel">
-    <h2>Blocked numbers</h2>
-    <div class="row"><input id="blockPhone" placeholder="Phone number, e.g. 2547XXXXXXXX" inputmode="tel"><button class="btn danger" id="blockBtn">Block number</button></div>
-    <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Phone number</th><th>Action</th></tr></thead><tbody id="blockedBody"><tr><td colspan="2" class="empty">Loading…</td></tr></tbody></table></div>
+    <h2>Blocked Numbers</h2>
+    <div class="row" style="margin-top:12px">
+      <input id="blockPhone" placeholder="Enter phone number (e.g. 2547XXXXXXXX)" inputmode="tel">
+      <button class="btn danger" id="blockBtn">🚫 Block Number</button>
+    </div>
+    
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead>
+          <tr><th>Phone number</th><th>Action</th></tr>
+        </thead>
+        <tbody id="blockedBody">
+          <tr><td colspan="2" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </main>
+
+<!-- Custom Confirm Modal -->
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm Action</h3>
+    <p id="modalDesc">Are you sure you want to proceed?</p>
+    <div class="modal-actions">
+      <button class="btn" id="modalCancel">Cancel</button>
+      <button class="btn danger" id="modalConfirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- View Commands Modal -->
+<div id="commandsModal" class="modal-overlay">
+  <div class="modal cmd-modal-content">
+    <h3 style="display:flex; justify-content:space-between; margin-bottom:0">
+      <span>📂 Bot Commands</span>
+      <span id="cmdCount" style="color:var(--accent); font-size:14px">0</span>
+    </h3>
+    <input type="text" id="cmdSearch" placeholder="🔍 Search commands..." style="margin-top:15px; width:100%">
+    <div class="cmd-list" id="cmdList">
+      <!-- Commands injected here -->
+    </div>
+    <div class="modal-actions" style="margin-top:15px">
+      <button class="btn" onclick="document.getElementById('commandsModal').classList.remove('active')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
 <script>
   const $ = (id) => document.getElementById(id);
-  const say = (message) => { $('message').textContent = message || ''; };
+  
+  // --- Global UI Helpers ---
+  function showToast(msg, isError = false) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (isError ? ' error' : '');
+    t.textContent = msg;
+    $('toast-container').appendChild(t);
+    setTimeout(() => t.classList.add('show'), 10);
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
+  }
+
+  let confirmResolve = null;
+  function showConfirm(title, desc) {
+    $('modalTitle').textContent = title;
+    $('modalDesc').textContent = desc;
+    $('modalOverlay').classList.add('active');
+    return new Promise(resolve => { confirmResolve = resolve; });
+  }
+  $('modalCancel').onclick = () => { $('modalOverlay').classList.remove('active'); if(confirmResolve) confirmResolve(false); };
+  $('modalConfirm').onclick = () => { $('modalOverlay').classList.remove('active'); if(confirmResolve) confirmResolve(true); };
+
+  // --- Dashboard Logic ---
   async function api(url, options = {}) {
     const response = await fetch(url, {credentials:'same-origin', ...options, headers:{'Content-Type':'application/json', ...(options.headers || {})}});
     const data = await response.json().catch(() => ({}));
-    if (response.status === 401) { location.href = '/admin'; throw new Error('Your session expired. Please sign in again.'); }
+    if (response.status === 401) { location.href = '/admin'; throw new Error('Your session expired.'); }
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
     return data;
   }
+
   function actionButton(label, action, phone, style='') {
-    const b = document.createElement('button'); b.className = `btn ${style}`; b.textContent = label;
-    b.addEventListener('click', () => runAccountAction(action, phone)); return b;
+    const b = document.createElement('button'); 
+    b.className = `btn ${style}`; 
+    b.textContent = label;
+    b.addEventListener('click', () => runAccountAction(action, phone)); 
+    return b;
   }
+
   async function runAccountAction(action, phone) {
     const prompts = {
       startbot:'Send .startbot to '+phone+'? This will trigger the bot to start.',
@@ -68,57 +260,151 @@
       block:'Block '+phone+' and terminate its session?',
       unblock:'Unblock '+phone+'?'
     };
-    if (!confirm(prompts[action] || 'Continue?')) return;
+    
+    const confirmed = await showConfirm('Confirm Action', prompts[action] || 'Continue?');
+    if (!confirmed) return;
+
     try {
       const result = await api(`/admin/api/accounts/${encodeURIComponent(phone)}/${action}`, {method:'POST',body:'{}'});
-      say(result?.message || `${action} completed for ${phone}.`);
-      await refresh();
-    } catch (e) { say(e.message); }
+      showToast(result?.message || `✅ ${action} completed for ${phone}.`);
+      await refresh(false);
+    } catch (e) { 
+      showToast(e.message, true); 
+    }
   }
-  async function refresh() {
+
+  async function refresh(isBackground = false) {
     try {
       const data = await api('/admin/api/overview');
       const accounts = data.accounts || [];
       $('accountCount').textContent = accounts.length;
       $('rss').textContent = data.memory ? `${(data.memory.rss/1024/1024).toFixed(1)} MB` : '—';
       $('heap').textContent = data.memory ? `${(data.memory.heapUsed/1024/1024).toFixed(1)} MB` : '—';
+      
       const body = $('accountsBody'); body.replaceChildren();
-      if (!accounts.length) body.innerHTML = '<tr><td colspan="3" class="empty">No accounts are currently registered in this running process.</td></tr>';
-      for (const account of accounts) {
-        const phone = account.phone || account.id || 'Unknown';
-        const tr = document.createElement('tr'), td1=document.createElement('td'),td2=document.createElement('td'),td3=document.createElement('td');
-        td1.textContent=phone;
-        const status=document.createElement('span'); status.className='pill '+(account.connected?'connected':'disconnected'); status.textContent=account.connected?'Connected':(account.status||'Disconnected'); td2.append(status);
-        const actions=document.createElement('div'); actions.className='actions';
-        // StartBot only makes sense when connected
-        if (account.connected) {
-          actions.append(actionButton('StartBot','startbot',phone,'good'));
+      if (!accounts.length) {
+        body.innerHTML = '<tr><td colspan="3" class="empty">No accounts registered in this process.</td></tr>';
+      } else {
+        for (const account of accounts) {
+          const phone = account.phone || account.id || 'Unknown';
+          const tr = document.createElement('tr'), td1=document.createElement('td'),td2=document.createElement('td'),td3=document.createElement('td');
+          
+          td1.innerHTML = `<strong>+${phone}</strong>`;
+          
+          const status=document.createElement('span'); 
+          status.className='pill '+(account.connected?'connected':'disconnected'); 
+          status.textContent=account.connected?'Connected':(account.status||'Disconnected'); 
+          td2.append(status);
+          
+          const actions=document.createElement('div'); 
+          actions.className='actions';
+          
+          if (account.connected) {
+            actions.append(actionButton('StartBot','startbot',phone,'good'));
+          }
+          actions.append(
+            actionButton('Reconnect','reconnect',phone),
+            actionButton('Cleanup','cleanup',phone),
+            actionButton('Terminate','terminate',phone,'danger'),
+            actionButton('Block','block',phone,'danger')
+          );
+          td3.append(actions); tr.append(td1,td2,td3); body.append(tr);
         }
-        actions.append(
-          actionButton('Reconnect','reconnect',phone),
-          actionButton('Cleanup','cleanup',phone),
-          actionButton('Terminate','terminate',phone,'danger'),
-          actionButton('Block','block',phone,'danger')
-        );
-        td3.append(actions);tr.append(td1,td2,td3);body.append(tr);
       }
-      $('updated').textContent='Updated '+new Date().toLocaleTimeString();
+      
+      $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
       await loadBlocked();
-    } catch(e) { say(e.message); }
+    } catch(e) { 
+      if (!isBackground) showToast(e.message, true); 
+    }
   }
+
   async function loadBlocked() {
     try {
       const data=await api('/admin/api/blocked'), numbers=data.blocked || data.numbers || [];
-      const body=$('blockedBody');body.replaceChildren();
-      if(!numbers.length){body.innerHTML='<tr><td colspan="2" class="empty">No blocked numbers.</td></tr>';return;}
-      for(const phone of numbers){const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=phone;b.append(actionButton('Unblock','unblock',phone,'good'));tr.append(a,b);body.append(tr);}
-    } catch(e) { $('blockedBody').innerHTML=`<tr><td colspan="2" class="empty">${e.message}</td></tr>`; }
+      const body=$('blockedBody'); body.replaceChildren();
+      if(!numbers.length){ body.innerHTML='<tr><td colspan="2" class="empty">No blocked numbers.</td></tr>'; return; }
+      for(const phone of numbers){
+        const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');
+        a.innerHTML = `<strong>+${phone}</strong>`; 
+        b.append(actionButton('Unblock','unblock',phone,'good')); 
+        tr.append(a,b); body.append(tr);
+      }
+    } catch(e) { 
+      $('blockedBody').innerHTML=`<tr><td colspan="2" class="empty">${e.message}</td></tr>`; 
+    }
   }
-  $('accountSearch').addEventListener('input',()=>{const q=$('accountSearch').value.trim().toLowerCase();for(const row of $('accountsBody').rows){row.hidden=!row.textContent.toLowerCase().includes(q);}});
-  $('refreshBtn').addEventListener('click',refresh);
-  $('blockBtn').addEventListener('click',async()=>{const phone=$('blockPhone').value.trim();if(!phone)return say('Enter a phone number first.');if(!confirm('Block '+phone+' and terminate its session?'))return;try{await api(`/admin/api/accounts/${encodeURIComponent(phone)}/block`,{method:'POST',body:'{}'});$('blockPhone').value='';say('Number blocked.');await refresh();}catch(e){say(e.message);}});
-  $('logoutBtn').addEventListener('click',async()=>{try{await api('/admin/logout',{method:'POST',body:'{}'});}finally{location.href='/admin';}});
-  refresh(); setInterval(refresh,10000);
+
+  // --- Commands Modal Logic ---
+  $('viewCommandsBtn').onclick = async () => {
+    $('commandsModal').classList.add('active');
+    $('cmdSearch').value = '';
+    $('cmdList').innerHTML = '<div class="empty">Loading commands...</div>';
+    
+    try {
+      const data = await api('/admin/api/commands');
+      const cmds = data.commands || [];
+      $('cmdCount').textContent = cmds.length + ' files';
+      
+      if (!cmds.length) {
+        $('cmdList').innerHTML = '<div class="empty">No commands found in the directory.</div>';
+        return;
+      }
+
+      $('cmdList').innerHTML = cmds.map((c, i) => `
+        <div class="cmd-item" data-name="${c.toLowerCase()}">
+          <span class="cmd-idx">${i + 1}.</span>
+          <span class="cmd-icon">📄</span>
+          <span class="cmd-name">${c}</span>
+        </div>
+      `).join('');
+    } catch (e) {
+      $('cmdList').innerHTML = `<div class="empty" style="color:var(--red)">${e.message}</div>`;
+    }
+  };
+
+  $('cmdSearch').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    const items = $('cmdList').querySelectorAll('.cmd-item');
+    items.forEach(el => {
+      el.style.display = el.dataset.name.includes(q) ? 'flex' : 'none';
+    });
+  });
+
+  // --- Main Dashboard Actions ---
+  $('accountSearch').addEventListener('input',()=>{
+    const q=$('accountSearch').value.trim().toLowerCase();
+    for(const row of $('accountsBody').rows){
+      if(row.querySelector('.empty')) continue;
+      row.hidden = !row.textContent.toLowerCase().includes(q);
+    }
+  });
+  
+  $('refreshBtn').addEventListener('click',() => refresh(false));
+  
+  $('blockBtn').addEventListener('click', async () => {
+    const phone=$('blockPhone').value.trim();
+    if(!phone) return showToast('Enter a phone number first.', true);
+    
+    const confirmed = await showConfirm('Block Number', 'Block '+phone+' and terminate its session?');
+    if(!confirmed) return;
+    
+    try {
+      await api(`/admin/api/accounts/${encodeURIComponent(phone)}/block`,{method:'POST',body:'{}'});
+      $('blockPhone').value='';
+      showToast('✅ Number blocked.');
+      await refresh(false);
+    } catch(e){ 
+      showToast(e.message, true); 
+    }
+  });
+  
+  $('logoutBtn').addEventListener('click',async()=>{
+    try{ await api('/admin/logout',{method:'POST',body:'{}'}); }finally{ location.href='/admin'; }
+  });
+
+  refresh(false); 
+  setInterval(() => refresh(true), 10000); // Background refresh (silent on error)
 </script>
 </body>
 </html>
