@@ -111,8 +111,18 @@ async function pairCommand(ctx) {
                 return;
             }
 
+            // ✅ Paired successfully
             if (session.ready || (account && account.status === 'connected')) {
-                await stopAnim(`✅ *Session Established!*\n\n+${input} is now connected.`);
+                const successText = 
+                    `〔 ✅ PAIRING SUCCESSFUL 〕\n\n` +
+                    `📱 *Number:* +${input}\n` +
+                    `🌿 *Status:* Connected\n\n` +
+                    `⚠️ *Final Step Required:*\n` +
+                    `To activate your bot and start its functions, send this command in the chat:\n\n` +
+                    `👉 \`${prefix}startbot\` 👈\n\n` +
+                    `Welcome to 𝐍𝐎𝐃𝐄 𝐌𝐃! 🤖`;
+
+                await stopAnim(successText);
                 clearInterval(pollerData.intervalId);
                 activePollers.delete(chatId);
                 userSessions.delete(sessionId);
