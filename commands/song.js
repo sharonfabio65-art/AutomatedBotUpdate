@@ -25,10 +25,9 @@ async function songCommand(ctx) {
     const phone = getPhone(sock);
     
     if (!text) {
-        return await sock.sendMessage(chatId, { text: `❌ Please provide a song name.\n*Example: .music hate by toxic*` }, { quoted: message });
+        return await sock.sendMessage(chatId, { text: `❌ Please provide a song name.\n*Example: .songdl hate by toxic*` }, { quoted: message });
     }
 
-    // Instant reaction
     await sock.sendMessage(chatId, { react: { text: '🎶', key: message.key } }).catch(() => {});
 
     let tempFilePath = null;
@@ -42,9 +41,9 @@ async function songCommand(ctx) {
         const title = video.title;
 
         const tempDir = getTempDir(sock);
-        tempFilePath = path.join(tempDir, `music_${Date.now()}.m4a`);
+        tempFilePath = path.join(tempDir, `song_${Date.now()}.m4a`);
 
-        console.log(`\n[MUSIC] [${phone}] Downloading: ${title}`);
+        console.log(`\n[SONG] [${phone}] Downloading: ${title}`);
         
         await youtubedl(urlYt, {
             format: '140/bestaudio[ext=m4a]/bestaudio',
@@ -69,9 +68,8 @@ async function songCommand(ctx) {
         }
 
         const audioBuffer = fs.readFileSync(tempFilePath);
-        console.log(`[MUSIC] [${phone}] Downloaded (${(audioBuffer.length / 1024 / 1024).toFixed(2)} MB). Sending...`);
+        console.log(`[SONG] [${phone}] Downloaded (${(audioBuffer.length / 1024 / 1024).toFixed(2)} MB). Sending...`);
 
-        // Detect self-chat for iOS compatibility
         const isSelfChat = chatId.split('@')[0].includes(phone);
 
         const msgPayload = {
@@ -90,7 +88,6 @@ async function songCommand(ctx) {
             }
         };
 
-        // Add channel tag only if not self-chat (iOS fix)
         if (!isSelfChat) {
             msgPayload.contextInfo.forwardingScore = 999;
             msgPayload.contextInfo.isForwarded = true;
@@ -114,9 +111,9 @@ async function songCommand(ctx) {
                 const sendOptions = isSelfChat ? {} : { quoted: message };
                 await activeSock.sendMessage(chatId, msgPayload, sendOptions);
                 sent = true;
-                console.log(`✅ [MUSIC] [${phone}] Audio sent successfully!`);
+                console.log(`✅ [SONG] [${phone}] Audio sent successfully!`);
             } catch (err) {
-                console.error(`[MUSIC] Send failed (Attempts left: ${attempts - 1}):`, err.message);
+                console.error(`[SONG] Send failed (Attempts left: ${attempts - 1}):`, err.message);
                 attempts--;
                 if (attempts > 0) await new Promise(r => setTimeout(r, 3000)); 
             }
@@ -129,7 +126,7 @@ async function songCommand(ctx) {
         await activeSock.sendMessage(chatId, { react: { text: '📥', key: message.key } }).catch(() => {});
 
     } catch (error) {
-        console.error(`\n❌ [MUSIC FATAL ERROR] [${phone}]:`, error.message);
+        console.error(`\n❌ [SONG FATAL ERROR] [${phone}]:`, error.message);
         
         const account = sessionManager.get(phone);
         const activeSock = account?.socket || sock;
@@ -145,9 +142,9 @@ async function songCommand(ctx) {
 
 module.exports = songCommand;
 module.exports.command = {
-    name: 'music',
-    aliases: ['song', 'mp3', 'ytmp3'],
+    name: 'songdl',                 // ✅ Unique name (does not clash with .play)
+    aliases: ['sng', 'songalt'],    // ✅ Unique aliases
     category: 'downloader',
-    description: 'Download audio from YouTube (alternate to .play)',
+    description: 'Download audio from YouTube (Alternate command)',
     execute: songCommand
 };
