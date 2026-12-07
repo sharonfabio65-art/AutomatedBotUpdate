@@ -19,8 +19,8 @@
     h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .field{margin:17px 0}label{display:block;font-weight:650;margin-bottom:7px}
     
-    input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#0b1222;color:var(--text);font:inherit;transition:0.2s}
-    input:focus,select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(110,231,183,0.1)}
+    input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#0b1222;color:var(--text);font:inherit;transition:0.2s}
+    input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(110,231,183,0.1)}
     
     .help{font-size:12px;color:var(--muted);margin-top:6px}.warning{padding:12px;border:1px solid #755b2a;background:#302717;border-radius:9px;color:#fde68a}
     
@@ -99,6 +99,27 @@
 <main>
   <h1>Admin settings</h1>
   <p>Manage bot appearance, menu commands, and preferences.</p>
+
+  <!-- BACKUP & RESTORE -->
+  <section class="panel" style="border-color:var(--accent)">
+    <h2>Backup & Restore</h2>
+    <p style="font-size:13px; margin-top:0">Export your current settings as a code to easily restore them after deploying to a new server or restarting.</p>
+    
+    <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap">
+      <button class="btn good" id="exportBtn" style="flex:1">📤 Generate Backup Code</button>
+      <button class="btn" id="importBtn" style="flex:1">📥 Restore From Code</button>
+    </div>
+    
+    <div id="backupArea" class="hidden" style="background:#0b1222; padding:15px; border-radius:10px; border:1px solid var(--line)">
+      <label id="backupLabel">Configuration Code</label>
+      <textarea id="configCode" style="width:100%; height:120px; padding:10px; background:#0f172a; color:#6ee7b7; border:1px solid var(--line); border-radius:8px; font-family:monospace; font-size:12px; resize:vertical; margin-top:5px"></textarea>
+      <div style="margin-top:10px; display:flex; gap:10px; justify-content:flex-end">
+        <button class="btn" id="copyCodeBtn">📋 Copy to Clipboard</button>
+        <button class="btn good hidden" id="applyCodeBtn">Apply & Save</button>
+        <button class="btn danger" id="closeBackupBtn">Close</button>
+      </div>
+    </div>
+  </section>
 
   <!-- BOT INFO & APPEARANCE -->
   <section class="panel">
@@ -203,10 +224,64 @@
     try { localStorage.setItem('NodeMdAdminRefreshRate',String(n)); localStorage.setItem('NodeMdAdminDisplayName',displayName.value.trim()); showToast('Preferences saved!'); } catch (_) { showToast('Browser storage is unavailable.', true); }
   });
 
+  // --- Backup & Restore Logic ---
+  $('exportBtn').onclick = () => {
+    collectMenu(); // Ensure we have the latest UI state
+    const jsonStr = JSON.stringify(cfg, null, 2);
+    const b64 = btoa(unescape(encodeURIComponent(jsonStr))); // Encode to Base64 (Unicode safe)
+    
+    $('configCode').value = b64;
+    $('configCode').readOnly = true;
+    $('backupLabel').textContent = "Your Configuration Code (Copy & save this)";
+    $('copyCodeBtn').classList.remove('hidden');
+    $('applyCodeBtn').classList.add('hidden');
+    $('backupArea').classList.remove('hidden');
+  };
+
+  $('importBtn').onclick = () => {
+    $('configCode').value = '';
+    $('configCode').readOnly = false;
+    $('backupLabel').textContent = "Paste your Configuration Code here";
+    $('copyCodeBtn').classList.add('hidden');
+    $('applyCodeBtn').classList.remove('hidden');
+    $('backupArea').classList.remove('hidden');
+    $('configCode').focus();
+  };
+
+  $('copyCodeBtn').onclick = () => {
+    const code = $('configCode').value;
+    if(!code) return;
+    navigator.clipboard.writeText(code).then(() => showToast('✅ Copied to clipboard!'));
+  };
+
+  $('closeBackupBtn').onclick = () => {
+    $('backupArea').classList.add('hidden');
+  };
+
+  $('applyCodeBtn').onclick = async () => {
+    const code = $('configCode').value.trim();
+    if (!code) return showToast('Paste a code first', true);
+    
+    try {
+      const jsonStr = decodeURIComponent(escape(atob(code))); // Decode Base64
+      const parsed = JSON.parse(jsonStr);
+      if (!parsed.categories) throw new Error('Invalid configuration format');
+      
+      cfg = parsed;
+      await saveMenu(); // Save it to the server immediately
+      renderMenu(); // Update the UI
+      $('backupArea').classList.add('hidden');
+      showToast('✅ Configuration restored and saved!');
+    } catch (e) {
+      showToast('❌ Invalid config code. Please check and try again.', true);
+      console.error(e);
+    }
+  };
+
   // --- Menu Editor Logic ---
   let cfg = { categories: [] };
   let assets = [];
-  let editingCategories = new Set(); // Tracks which categories are currently editable
+  let editingCategories = new Set();
 
   async function api(url, opts={}) {
     const r = await fetch(url, { credentials:'same-origin', ...opts, headers:{'Content-Type':'application/json', ...(opts.headers||{})} });
@@ -250,7 +325,6 @@
     cfg.categories.forEach((cat, ci) => {
       const isEditing = editingCategories.has(ci);
       
-      // Render Header (Read-only vs Editable)
       const headerHtml = isEditing 
         ? `<input data-cat-title="${ci}" class="cat-title-input" value="${esc(cat.title||'')}" placeholder="Category Name">
            <button class="btn-icon" data-save-title="${ci}" title="Save Category Title">💾</button>`
@@ -283,37 +357,25 @@
       });
     });
 
-    // Re-bind events
-    
-    // 1. Edit Title Click
     cont.querySelectorAll('[data-edit-title]').forEach(b => b.onclick = () => {
-      const ci = +b.dataset.editTitle;
-      editingCategories.add(ci);
+      editingCategories.add(+b.dataset.editTitle);
       renderMenu();
-      // Auto focus the input
-      setTimeout(() => {
-        const inp = cont.querySelector(`[data-cat-title="${ci}"]`);
-        if (inp) inp.focus();
-      }, 50);
+      setTimeout(() => { const inp = cont.querySelector(`[data-cat-title="${b.dataset.editTitle}"]`); if (inp) inp.focus(); }, 50);
     });
 
-    // 2. Save Title Click
     cont.querySelectorAll('[data-save-title]').forEach(b => b.onclick = async (e) => {
       const ci = +b.dataset.saveTitle;
       const btn = e.target;
       btn.disabled = true; btn.textContent = '...';
-      
       editingCategories.delete(ci);
-      await saveMenu(); // Save the whole config to API
+      await saveMenu();
       renderMenu();
     });
 
-    // 3. Title Input Change (sync local state)
     cont.querySelectorAll('[data-cat-title]').forEach(inp => inp.oninput = () => { 
       cfg.categories[+inp.dataset.catTitle].title = inp.value; 
     });
 
-    // 4. Delete Category
     cont.querySelectorAll('[data-del-cat]').forEach(b => b.onclick = () => {
       showConfirm('Delete Category', 'Are you sure you want to delete this entire category and all its commands?', () => {
         cfg.categories.splice(+b.dataset.delCat,1); 
@@ -322,20 +384,17 @@
       });
     });
     
-    // 5. Command Inputs Change
     cont.querySelectorAll('[data-cmd]').forEach(inp => inp.oninput = () => {
       const [ci,mi] = inp.dataset.cmd.split('-').map(Number);
       cfg.categories[ci].commands[mi] = inp.value;
     });
     
-    // 6. Delete Command
     cont.querySelectorAll('[data-del-cmd]').forEach(b => b.onclick = () => {
       const [ci,mi] = b.dataset.delCmd.split('-').map(Number);
       cfg.categories[ci].commands.splice(mi,1);
       renderMenu();
     });
     
-    // 7. Add Command
     cont.querySelectorAll('[data-add-cmd]').forEach(b => b.onclick = () => {
       const ci = +b.dataset.addCmd;
       const inp = cont.querySelector(`[data-new-cmd="${ci}"]`);
@@ -346,7 +405,6 @@
       renderMenu();
     });
 
-    // 8. Per-Category Save Button
     cont.querySelectorAll('[data-save-cat]').forEach(b => b.onclick = async (e) => {
       const btn = e.target;
       btn.disabled = true; btn.textContent = 'Saving...';
@@ -377,13 +435,11 @@
     }
   }
 
-  // --- Search Filter Logic ---
   function applySearch() {
     const term = $('searchFilter').value.toLowerCase().trim();
     const cards = $('categories').children;
 
     Array.from(cards).forEach(card => {
-      // Get title whether it's in an input or a span
       const titleEl = card.querySelector('.cat-title-text') || card.querySelector('.cat-title-input');
       const catTitle = titleEl ? titleEl.value !== undefined ? titleEl.value.toLowerCase() : titleEl.textContent.toLowerCase() : '';
       
@@ -416,19 +472,15 @@
 
   $('searchFilter').addEventListener('input', applySearch);
 
-  // --- Main Actions ---
-  
-  // Top Save All Button
   $('saveAllBtn').onclick = async (e) => {
     const btn = e.target;
     btn.disabled = true; btn.textContent = 'Saving All...';
-    editingCategories.clear(); // Lock all inputs on save
+    editingCategories.clear(); 
     await saveMenu();
     renderMenu();
     btn.disabled = false; btn.textContent = '💾 Save Current State (All)';
   };
 
-  // Add New Category
   $('addCatBtn').onclick = () => {
     const t = $('newCatTitle').value.trim();
     if (!t) return showToast('Enter a category title first.', true);
@@ -437,7 +489,6 @@
     renderMenu();
   };
 
-  // Image Upload Logic
   $('imageSelect').onchange = () => {
     const v = $('imageSelect').value;
     const prev = $('imagePreview');
