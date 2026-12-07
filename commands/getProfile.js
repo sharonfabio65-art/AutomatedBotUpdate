@@ -1,146 +1,134 @@
-// getProfile.js
 const axios = require('axios');
 
-async function getProfileCommand(sock, chatId, senderId, mentionedJids, message) {
-    const isOwner = message.key.fromMe;
-    if (!isOwner) {
-        await sock.sendMessage(chatId, { 
-            text: 'This command can only be used by the bot owner.'
+// ─── Optional cooldown (remove if you don't want it) ────────────────────
+const COOLDOWN_MS = 10_000;
+const lastUse = new Map(); // senderId → timestamp
+
+function canUse(senderId) {
+    const now = Date.now();
+    const last = lastUse.get(senderId) || 0;
+    if (now - last < COOLDOWN_MS) {
+        return { allowed: false, wait: Math.ceil((COOLDOWN_MS - (now - last)) / 1000) };
+    }
+    lastUse.set(senderId, now);
+    // Basic housekeeping so the map doesn't grow forever
+    if (lastUse.size > 500) {
+        for (const [k, v] of lastUse) if (now - v > COOLDOWN_MS) lastUse.delete(k);
+    }
+    return { allowed: true };
+}
+// ────────────────────────────────────────────────────────────────────────
+
+async function getProfileCommand(ctx) {
+    const { sock, chatId, senderId, message } = ctx;
+    const mentionedJids = ctx.mentionedJid || [];
+
+    // ── Cooldown ──────────────────────────────────────────────────────
+    const gate = canUse(senderId);
+    if (!gate.allowed) {
+        return sock.sendMessage(chatId, {
+            text: `⏳ Please wait ${gate.wait}s before using ${ctx.prefix || '.'}getpp again.`,
         }, { quoted: message });
-        return;
     }
 
+    // ── Resolve target ────────────────────────────────────────────────
     let targetUser = null;
 
-    // Check if replying to a message
     if (message.message?.extendedTextMessage?.contextInfo?.participant) {
         targetUser = message.message.extendedTextMessage.contextInfo.participant;
-    }
-    // Check if mentioning a user
-    else if (mentionedJids && mentionedJids.length > 0) {
+    } else if (mentionedJids.length > 0) {
         targetUser = mentionedJids[0];
-    }
-    // Check if in private chat (then get profile of the person you're chatting with)
-    else if (!chatId.endsWith('@g.us')) {
-        targetUser = senderId;
-    }
-    // If in group with no reply/mention, get sender's own profile
-    else if (chatId.endsWith('@g.us')) {
+    } else {
+        // Group with no mention, or private chat → get sender's own profile
         targetUser = senderId;
     }
 
     if (!targetUser) {
-        await sock.sendMessage(chatId, { 
-            text: '❌ Please reply to a user\'s message or mention them to get profile picture!\n\n' +
-                  'Usage:\n' +
-                  '• Reply to their message with .getpp\n' +
-                  '• .getpp @username\n' +
-                  '• In private chat, just send .getpp\n' +
-                  '• In group without mention, gets your own profile'
+        return sock.sendMessage(chatId, {
+            text:
+                '❌ Reply to a user\'s message or mention them.\n\n' +
+                'Usage:\n' +
+                '• Reply to their message with .getpp\n' +
+                '• .getpp @user\n' +
+                '• In DM, just send .getpp\n' +
+                '• In a group without mention, gets your own profile',
         }, { quoted: message });
-        return;
     }
 
     try {
-        // Send processing message
-        await sock.sendMessage(chatId, { 
-            text: '🔄 Fetching profile picture...'
-        }, { quoted: message });
+        await sock.sendMessage(chatId, { text: '🔄 Fetching profile picture...' }, { quoted: message });
 
-        // Get user info for display
+        // ── Try to get a friendly display name ────────────────────────
         let userDisplay = targetUser.split('@')[0];
-        
-        // Try to get contact name if available
         try {
-            const contact = await sock.getContact(targetUser);
-            if (contact && contact.name) {
-                userDisplay = contact.name;
-            } else if (contact && contact.notify) {
-                userDisplay = contact.notify;
-            }
-        } catch (e) {
-            // Ignore contact fetch errors
-        }
+            const contact = sock.store?.contacts?.[targetUser];
+            if (contact?.name) userDisplay = contact.name;
+            else if (contact?.notify) userDisplay = contact.notify;
+        } catch (_) { /* ignore */ }
 
-        // Try to get profile picture
+        // ── Fetch profile picture ─────────────────────────────────────
         let profilePicUrl;
         try {
             profilePicUrl = await sock.profilePictureUrl(targetUser, 'image');
         } catch (e) {
-            // If no profile picture, send default response
-            if (e.message.includes('not found') || e.data === 404 || e.message.includes('404')) {
-                await sock.sendMessage(chatId, { 
+            if (/not found|404/i.test(e.message) || e.data === 404) {
+                return sock.sendMessage(chatId, {
                     text: `👤 @${userDisplay} does not have a profile picture set.`,
-                    mentions: [targetUser]
+                    mentions: [targetUser],
                 });
-                return;
             }
-            throw e; // Re-throw other errors
+            throw e;
         }
 
-        if (profilePicUrl) {
-            // Download the profile picture using axios
-            const response = await axios({
-                method: 'get',
-                url: profilePicUrl,
-                responseType: 'arraybuffer'
-            });
-            
-            const imageBuffer = Buffer.from(response.data, 'binary');
-
-            // Simple caption with just the mention
-            const caption = `Profile Picture of @${targetUser.split('@')[0]}`;
-
-            // Send the profile picture with contextInfo
-            await sock.sendMessage(chatId, { 
-                image: imageBuffer,
-                caption: caption,
-                mentions: [targetUser],
-                contextInfo: {
-                    forwardingScore: 1,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363406579591818@newsletter',
-                        newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃',
-                        serverMessageId: -1
-                    }
-                }
-            });
-        } else {
-            await sock.sendMessage(chatId, { 
+        if (!profilePicUrl) {
+            return sock.sendMessage(chatId, {
                 text: `👤 @${userDisplay} does not have a profile picture set.`,
-                mentions: [targetUser]
+                mentions: [targetUser],
             });
         }
 
-    } catch (error) {
-        console.error('Error in getProfile command:', error);
-        
-        // Handle specific error cases
-        let errorMessage = '❌ Failed to fetch profile picture.';
-        
-        if (error.message.includes('404') || error.message.includes('not found')) {
-            errorMessage = '❌ User has no profile picture or the profile is private.';
-        } else if (error.message.includes('rate-overlimit')) {
-            errorMessage = '❌ Rate limit exceeded. Please try again later.';
-        } else if (error.message.includes('connection') || error.message.includes('ECONNREFUSED')) {
-            errorMessage = '❌ Network error. Please try again.';
-        } else if (error.message.includes('403')) {
-            errorMessage = '❌ Access denied. The profile picture is private.';
-        }
+        // ── Download and send ─────────────────────────────────────────
+        const response = await axios({
+            method: 'get',
+            url: profilePicUrl,
+            responseType: 'arraybuffer',
+            timeout: 15000,
+        });
+        const imageBuffer = Buffer.from(response.data);
 
-        await sock.sendMessage(chatId, { 
-            text: errorMessage
-        }, { quoted: message });
+        await sock.sendMessage(chatId, {
+            image: imageBuffer,
+            caption: `Profile picture of @${targetUser.split('@')[0]}`,
+            mentions: [targetUser],
+            contextInfo: {
+                forwardingScore: 1,
+                isForwarded: true,
+                forwardedNewsletterMessageInfo: {
+                    newsletterJid: '120363406579591818@newsletter',
+                    newsletterName: ' 𝐍𝐎𝐃𝐄 𝐌𝐃',
+                    serverMessageId: -1,
+                },
+            },
+        });
+    } catch (error) {
+        console.error('[getpp] error:', error.message);
+
+        let msg = '❌ Failed to fetch profile picture.';
+        if (/404|not found/i.test(error.message)) msg = '❌ User has no profile picture or the profile is private.';
+        else if (/rate-overlimit/i.test(error.message)) msg = '❌ Rate limit exceeded. Try again later.';
+        else if (/ECONNREFUSED|ECONNABORTED|ETIMEDOUT/i.test(error.message)) msg = '❌ Network error. Try again.';
+        else if (/403/i.test(error.message)) msg = '❌ Access denied — profile picture is private.';
+
+        await sock.sendMessage(chatId, { text: msg }, { quoted: message });
     }
 }
 
 module.exports = getProfileCommand;
 module.exports.command = {
     name: 'getpp',
+    aliases: ['profilepic', 'pfp'],
+    match: 'exact',
     category: 'general',
-    description: "Get a mentioned user's profile picture",
-    execute: async (ctx) => {
-        await getProfileCommand(ctx.sock, ctx.chatId, ctx.senderId, ctx.mentionedJid, ctx.message);
-    }
+    description: "Get a user's profile picture (anyone can use)",
+    execute: getProfileCommand,
 };

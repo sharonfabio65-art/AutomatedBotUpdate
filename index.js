@@ -1613,6 +1613,16 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
     }
 }
 
+// ─── Expose internals for commands like .pair / .xpair ────────────────
+global.__nodeMd = {
+    userSessions,
+    startXeonBotInc,
+    sessionManager,
+    isAdminBlocked,
+    closeAccount,
+};
+// ──────────────────────────────────────────────────────────────────────
+
 
 // Restore previously paired numbers after a process restart/wake.
 async function restoreSavedAccounts() {
