@@ -60,10 +60,10 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-// ✅ NEW: Serve assets folder for Menu Editor image preview
+// Serve assets folder for Menu Editor image preview
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
 app.disable('x-powered-by');
@@ -464,62 +464,28 @@ app.get('/', (req, res) => {
             letter-spacing: 0.5px;
         }
         
-        /* Mobile Responsive */
         @media (max-width: 480px) {
             body { padding: 10px; }
-            .container { 
-                padding: 20px 16px; 
-                border-radius: 16px;
-                max-height: 98vh;
-            }
-            .input-group { 
-                flex-direction: column; 
-                align-items: stretch;
-                gap: 8px;
-            }
+            .container { padding: 20px 16px; border-radius: 16px; max-height: 98vh; }
+            .input-group { flex-direction: column; align-items: stretch; gap: 8px; }
             .input-group .country-code { display: none; }
-            .input-group button { 
-                justify-content: center; 
-                padding: 12px;
-                width: 100%;
-                min-width: unset;
-            }
-            .input-group input {
-                width: 100%;
-                font-size: 16px; /* Prevents zoom on iOS */
-                padding: 14px;
-            }
-            .header .logo { 
-                width: 56px; 
-                height: 56px; 
-            }
+            .input-group button { justify-content: center; padding: 12px; width: 100%; min-width: unset; }
+            .input-group input { width: 100%; font-size: 16px; padding: 14px; }
+            .header .logo { width: 56px; height: 56px; }
             .header .logo i { font-size: 26px; }
             .header h1 { font-size: 20px; }
-            .step { 
-                padding: 10px 12px; 
-                gap: 10px;
-            }
+            .step { padding: 10px 12px; gap: 10px; }
             .step-icon { width: 28px; height: 28px; }
             .step-icon i { font-size: 12px; }
             .step-content .title { font-size: 12px; }
             .step-content .desc { font-size: 11px; }
-            .code-display .code { 
-                font-size: 24px; 
-                letter-spacing: 2px; 
-                padding: 8px 12px;
-            }
-            .status-message { 
-                font-size: 12px; 
-                padding: 10px 14px;
-            }
+            .code-display .code { font-size: 24px; letter-spacing: 2px; padding: 8px 12px; }
+            .status-message { font-size: 12px; padding: 10px 14px; }
             .header .bot-badge { font-size: 9px; padding: 3px 12px; }
             .connected-badge { font-size: 12px; padding: 6px 14px; }
             .footer { font-size: 10px; }
             .device-id { font-size: 8px; }
-            .container { 
-                backdrop-filter: blur(20px);
-                -webkit-backdrop-filter: blur(20px);
-            }
+            .container { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
         }
         
         @media (max-width: 380px) {
@@ -529,11 +495,8 @@ app.get('/', (req, res) => {
             .step { padding: 8px 10px; }
         }
         
-        /* Fix for iOS Safari */
         @supports (-webkit-touch-callout: none) {
-            .container {
-                max-height: 90vh;
-            }
+            .container { max-height: 90vh; }
         }
         
         ::-webkit-scrollbar { width: 4px; }
@@ -717,10 +680,7 @@ app.get('/', (req, res) => {
                 const res = await fetch('/start-session', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        phoneNumber: cleanPhone,
-                        sessionId: sessionId 
-                    })
+                    body: JSON.stringify({ phoneNumber: cleanPhone, sessionId: sessionId })
                 });
                 const data = await res.json();
                 
@@ -764,19 +724,11 @@ app.get('/', (req, res) => {
                     document.getElementById('connectedBadge').style.display = 'flex';
                     document.getElementById('pairCode').textContent = '✅ Connected';
                     showStatus('Device linked successfully! You can close this page.', 'success');
-                    if (pollInterval) {
-                        clearInterval(pollInterval);
-                        pollInterval = null;
-                    }
-                    if (expiryTimer) {
-                        clearInterval(expiryTimer);
-                        expiryTimer = null;
-                    }
+                    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+                    if (expiryTimer) { clearInterval(expiryTimer); expiryTimer = null; }
                     setLoading(false);
                 }
-            } catch (e) {
-                console.warn('Poll error:', e);
-            }
+            } catch (e) { console.warn('Poll error:', e); }
         }
         
         async function checkExisting() {
@@ -794,14 +746,8 @@ app.get('/', (req, res) => {
                     if (data.ready) {
                         document.getElementById('connectedBadge').style.display = 'flex';
                         document.getElementById('pairCode').textContent = '✅ Connected';
-                        if (pollInterval) {
-                            clearInterval(pollInterval);
-                            pollInterval = null;
-                        }
-                        if (expiryTimer) {
-                            clearInterval(expiryTimer);
-                            expiryTimer = null;
-                        }
+                        if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+                        if (expiryTimer) { clearInterval(expiryTimer); expiryTimer = null; }
                     }
                 }
             } catch (e) {}
@@ -809,9 +755,7 @@ app.get('/', (req, res) => {
         checkExisting();
         
         document.getElementById('phoneInput').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                startSession();
-            }
+            if (e.key === 'Enter') { startSession(); }
         });
     </script>
 </body>
@@ -822,28 +766,16 @@ app.get('/', (req, res) => {
 
 app.post('/start-session', (req, res) => {
     const { phoneNumber, sessionId } = req.body;
-    if (!phoneNumber) {
-        return res.status(400).json({ error: 'Phone number required' });
-    }
-    if (!sessionId) {
-        return res.status(400).json({ error: 'Session ID required' });
-    }
+    if (!phoneNumber) return res.status(400).json({ error: 'Phone number required' });
+    if (!sessionId) return res.status(400).json({ error: 'Session ID required' });
 
     const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
-    if (isAdminBlocked(cleanPhone)) {
-        return res.status(403).json({ error: 'This phone number is blocked by the administrator.' });
-    }
+    if (isAdminBlocked(cleanPhone)) return res.status(403).json({ error: 'This phone number is blocked by the administrator.' });
 
     if (!userSessions.has(sessionId)) {
         userSessions.set(sessionId, {
-            phone: null,
-            pairCode: null,
-            ready: false,
-            botStarted: false,
-            codeTimestamp: null,
-            timestamp: Date.now(),
-            client: null,
-            reconnecting: false
+            phone: null, pairCode: null, ready: false, botStarted: false,
+            codeTimestamp: null, timestamp: Date.now(), client: null, reconnecting: false
         });
     }
 
@@ -870,9 +802,7 @@ app.post('/start-session', (req, res) => {
 
 app.get('/session-status/:sessionId', (req, res) => {
     const { sessionId } = req.params;
-    if (!userSessions.has(sessionId)) {
-        return res.status(404).json({ error: 'Session not found' });
-    }
+    if (!userSessions.has(sessionId)) return res.status(404).json({ error: 'Session not found' });
     const session = userSessions.get(sessionId);
     if (session.pairCode && session.codeTimestamp) {
         if (Date.now() - session.codeTimestamp > 600000) {
@@ -881,10 +811,7 @@ app.get('/session-status/:sessionId', (req, res) => {
             session.ready = false;
         }
     }
-    res.json({
-        pairCode: session.pairCode || null,
-        ready: session.ready || false
-    });
+    res.json({ pairCode: session.pairCode || null, ready: session.ready || false });
 });
 
 app.post('/delete-session', (req, res) => {
@@ -901,9 +828,7 @@ app.post('/delete-session', (req, res) => {
                 if (account.store) account.store.writeToFile();
                 if (account.socket?.ws?.close) account.socket.ws.close();
                 else if (typeof account.socket?.end === 'function') account.socket.end(new Error('Session terminated by request'));
-            } catch (e) {
-                console.warn(`Could not cleanly close ${phone}:`, e.message);
-            }
+            } catch (e) { console.warn(`Could not cleanly close ${phone}:`, e.message); }
             sessionManager.remove(phone);
         }
 
@@ -929,10 +854,9 @@ app.listen(PORT, '0.0.0.0', () => {
 // Import lightweight store
 const storeModule = require('./lib/lightweight_store')
 const sessionManager = require('./lib/session_manager')
-
 const settings = require('./settings')
 
-// ========== ADMIN PANEL (uses the existing account/session manager) ==========
+// ========== ADMIN PANEL ==========
 const crypto = require('crypto')
 const cookie = require('cookie')
 const adminAuth = require('./middleware/adminAuth')
@@ -1076,12 +1000,8 @@ app.post('/admin/api/accounts/:phone/:action', requireAdmin, async (req, res) =>
     try {
         if (action === 'startbot') {
             const account = sessionManager.get(phone)
-            if (!account?.socket) {
-                return res.status(404).json({ error: 'This account is not connected in the current process.' })
-            }
-            if (account.status !== 'connected') {
-                return res.status(400).json({ error: 'Account must be connected first.' })
-            }
+            if (!account?.socket) return res.status(404).json({ error: 'This account is not connected in the current process.' })
+            if (account.status !== 'connected') return res.status(400).json({ error: 'Account must be connected first.' })
             try {
                 const { getPrefix } = require('./lib/prefix')
                 const botNumber = account.socket.user.id.split(':')[0] + '@s.whatsapp.net'
@@ -1089,13 +1009,8 @@ app.post('/admin/api/accounts/:phone/:action', requireAdmin, async (req, res) =>
                 const sent = await account.socket.sendMessage(botNumber, { text })
                 setTimeout(() => {
                     try {
-                        account.socket.ev.emit('messages.upsert', {
-                            messages: [sent],
-                            type: 'notify',
-                        })
-                    } catch (e) {
-                        console.error('Manual notify emit failed:', e)
-                    }
+                        account.socket.ev.emit('messages.upsert', { messages: [sent], type: 'notify' })
+                    } catch (e) { console.error('Manual notify emit failed:', e) }
                 }, 500)
                 logAdminAction('startbot', phone, 'StartBot command triggered from admin panel')
                 return res.json({ success: true, message: 'StartBot command sent.' })
@@ -1152,7 +1067,7 @@ app.get('/admin/api/activity', requireAdmin, (req, res) => {
     } catch (_) { res.json({ success: true, activity: [] }) }
 })
 
-// ✅ NEW: MENU EDITOR API ROUTES
+// MENU EDITOR API ROUTES
 app.get('/admin/api/menu', requireAdmin, (req, res) => {
     try {
         const p = path.join(__dirname, 'data', 'menuConfig.json');
@@ -1174,9 +1089,7 @@ app.post('/admin/api/menu', requireAdmin, (req, res) => {
 app.get('/admin/api/assets', requireAdmin, (req, res) => {
     try {
         const dir = path.join(__dirname, 'assets');
-        const files = fs.existsSync(dir)
-            ? fs.readdirSync(dir).filter(f => /\.(jpg|jpeg|png|webp|gif)$/i.test(f))
-            : [];
+        const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /\.(jpg|jpeg|png|webp|gif)$/i.test(f)) : [];
         res.json({ success: true, files });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -1193,23 +1106,16 @@ app.post('/admin/api/menu/upload-image', requireAdmin, (req, res) => {
         res.json({ success: true, filename: safe });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
-// ========== END MENU EDITOR API ==========
 
-// ========== COMMANDS LIST API ==========
+// COMMANDS LIST API
 app.get('/admin/api/commands', requireAdmin, (req, res) => {
     try {
         const cmdDir = path.join(__dirname, 'commands');
         if (!fs.existsSync(cmdDir)) return res.json({ success: true, commands: [] });
-        
-        const files = fs.readdirSync(cmdDir)
-            .filter(f => f.endsWith('.js'))
-            .sort((a, b) => a.localeCompare(b)); // Alphabetical sort
-            
+        const files = fs.readdirSync(cmdDir).filter(f => f.endsWith('.js')).sort((a, b) => a.localeCompare(b));
         res.json({ success: true, commands: files });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
-// =======================================
-
 // ========== END ADMIN PANEL ==========
 
 // Memory optimization
@@ -1354,8 +1260,8 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
             logger: pino({ level: 'silent' }),
             printQRInTerminal: !pairingCode,
             browser: state.creds.registered
-    ? Browsers.android('Chrome')
-    : ['Ubuntu', 'Chrome', '20.0.04'],
+                ? Browsers.android('Chrome')
+                : ['Ubuntu', 'Chrome', '20.0.04'],
             auth: {
                 creds: state.creds,
                 keys: makeCacheableSignalKeyStore(state.keys, pino({ level: "fatal" }).child({ level: "fatal" })),
@@ -1374,7 +1280,26 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
             keepAliveIntervalMs: 10000,
         })
 
-        XeonBotInc.ev.on('creds.update', saveCreds)
+        // ✅ PAIRING SUCCESS HANDLER
+        XeonBotInc.ev.on('creds.update', async () => {
+            await saveCreds();
+            if (XeonBotInc.authState.creds.registered && account.status !== 'connected') {
+                console.log(chalk.green(`✅ Credentials registered for ${cleanPhone}!`));
+                sessionManager.markConnected(cleanPhone);
+                account.pairCode = null;
+                account.codeTimestamp = null;
+                account.status = 'connected';
+                
+                for (const linkedSessionId of account.webSessionIds || [sessionId]) {
+                    if (userSessions.has(linkedSessionId)) {
+                        userSessions.get(linkedSessionId).ready = true;
+                        userSessions.get(linkedSessionId).reconnecting = false;
+                        userSessions.get(linkedSessionId).client = XeonBotInc;
+                    }
+                }
+            }
+        });
+
         store.bind(XeonBotInc.ev)
         XeonBotInc.store = store
         sessionManager.setSocket(cleanPhone, XeonBotInc)
@@ -1479,7 +1404,7 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
             if (typeof account.pairingTimeout.unref === 'function') account.pairingTimeout.unref()
         }
 
-        // Connection handling
+        // ✅ CONNECTION HANDLER (Sends StartBot message)
         XeonBotInc.ev.on('connection.update', async (s) => {
             const { connection, lastDisconnect, qr } = s
             
@@ -1495,6 +1420,13 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
                 if (account.socket !== XeonBotInc) return
                 console.log(chalk.magenta(` `))
                 console.log(chalk.yellow(`🌿${cleanPhone} Connected!`))
+
+                // 🛑 CRITICAL FIX: If this is a NEW pairing, stop here and wait for the code.
+                // Do not send messages or mark connected, or WhatsApp will drop the socket!
+                if (!XeonBotInc.authState.creds.registered) {
+                    console.log(chalk.cyan(`⏳ Awaiting pairing code authentication...`));
+                    return;
+                }
 
                 sessionManager.markConnected(cleanPhone)
                 account.pairCode = null
@@ -1537,7 +1469,6 @@ async function startXeonBotInc(sessionId, existingPhone = null, options = {}) {
                 const loggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401
                 console.log(chalk.red(`❌ ${cleanPhone}: Disconnected`))
 
-                // Ignore stale socket events if a newer socket already owns this account.
                 if (account.socket === XeonBotInc) sessionManager.setSocket(cleanPhone, null)
                 for (const linkedSessionId of account.webSessionIds || [sessionId]) {
                     if (userSessions.has(linkedSessionId)) {
@@ -1622,7 +1553,6 @@ global.__nodeMd = {
     closeAccount,
 };
 // ──────────────────────────────────────────────────────────────────────
-
 
 // Restore previously paired numbers after a process restart/wake.
 async function restoreSavedAccounts() {
